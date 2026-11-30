@@ -141,7 +141,8 @@ An incident action preventing distribution of an Extension, Plugin or Revision.
 - **state**: Active, released or permanently revoked.
 - **resolution reason and time**
 
-An active quarantine denies listing, content, download, install, agent access and later-phase MCP
+An active quarantine keeps the listing visible but greyed out with its status, and denies content,
+direct-link, download, install, update, agent access and later-phase MCP
 calls for the target. Releasing or revoking requires an attributable reason.
 
 ### Audit Event
@@ -151,7 +152,8 @@ An append-only, tamper-evident record of a security- or lifecycle-relevant actio
 - **event id, actor, action and time**
 - **target Extension/Plugin, revision digest and Specialty**, when applicable
 - **outcome and reason**
-- **request/client context**, sufficient to identify the user and AI tool for retrievals
+- **request/client context**, sufficient to identify the user, AI tool and revision for
+  retrievals, installs and update checks, so the registry can show who is using what
 
 Events include authentication, submission, scan completion/failure, review, publication,
 retrieval, installation, quarantine, release/revocation, access changes and administrative
@@ -181,8 +183,9 @@ must authorize each call against the user's effective identity and this listing'
   association for provenance only until an administrator reassigns or retires it.
 - A Plugin groups one or more Extensions and pins each to an exact approved Revision. If any
   included Revision is quarantined, withdrawn or unavailable, the Plugin cannot be installed.
-- A Specialty maps to an authoritative Government of BC identity group through its source group
-  path; owner membership is checked when actions occur, not trusted from a stale UI session.
+- A Specialty maps to a Government of BC identity group. The stable source group id is the
+  authoritative link; the source group path's slug is used only to reactivate a `retired`
+  Specialty when a group with the same slug is recreated with a new id; owner membership is checked when actions occur, not trusted from a stale UI session.
 - A Quarantine targets an Extension, Plugin or Revision and overrides all otherwise valid
   publication, retrieval and installation states.
 - Audit Events reference stable identities and immutable digests so incident responders can

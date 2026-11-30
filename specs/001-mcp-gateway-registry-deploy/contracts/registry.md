@@ -25,9 +25,9 @@ administrative or content URL.
 | Install Plugin | Valid credential; Plugin manifest and all included Extensions are approved and not quarantined | Install exactly the Extension revisions pinned by the approved Plugin manifest; reject the whole install if any component is unavailable. |
 | Submit | Valid credential and contributor role | Create an isolated Submission and start required scans; do not make it discoverable. |
 | Review | Active Specialty-owner membership; reviewer differs from submitter | Record approve/reject decision against the exact Revision digest. |
-| Quarantine | Security-responder role and reason | Deny all listing, content, download, install and agent routes for target; record event. |
+| Quarantine | Security-responder role and reason | Grey out the listing with its status; deny content, direct-link, download, install, update and agent routes for target; raise a responder alert; record event. |
 | Release/revoke | Security-responder role and reason | Record the resolution; release only after required re-scan/review policy is satisfied. |
-| View incident trace | Security-responder role | Show revisions, scan/approval history and retrieval actors/tools. |
+| View incident trace / usage | Security-responder or platform-administrator role | Show revisions, scan/approval history, and the users and tools that retrieved each revision or last reported it at an update check; export as CSV/JSON. |
 
 ## Invariants
 

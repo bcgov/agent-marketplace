@@ -61,9 +61,9 @@ Expected: all contract and acceptance checks pass, including:
    different Specialty owner.
 6. A changed revision cannot reuse a previous scan or approval; a Plugin with a quarantined
    component is not partially installed.
-7. Quarantine blocks list, content, direct-link, agent and installer-update routes within five
-   minutes, shows a withdrawal banner, and lets a security responder export who retrieved the
-   revision.
+7. Quarantine greys out the listing and blocks content, direct-link, agent and installer-update
+   routes within five minutes, raises a responder alert, shows a status banner, and lets a
+   security responder export who retrieved or still reports the revision.
 8. Unsupported identity and incorrect-role requests are denied without revealing metadata or
    content.
 9. Local telemetry is disabled; audit events identify the synthetic actor and exact digest.

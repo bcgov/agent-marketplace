@@ -110,16 +110,17 @@ why, and who had fetched it.
 **Acceptance Scenarios**:
 
 1. **Given** an approved Extension or Plugin, **When** a security responder quarantines it, **Then**
-   every way of viewing, downloading or installing it, including direct links and agent
-   queries, is denied.
+   its listing stays visible but greyed out with its status, and every way of retrieving its
+   content, including downloads, installs, direct links and agent queries, is denied.
 2. **Given** quarantined content, **When** the responder opens the incident view, **Then**
    they see each revision, its approvals and scan results, and which users or tools retrieved
    it.
 3. **Given** a quarantine, **When** a user who installed the extension next checks for
    updates, **Then** they are told it was withdrawn and how to remove it.
-4. **Given** a quarantine, **When** it takes effect, **Then** the app shows a withdrawal banner
-   on the extension, and the responder can export the users and tools that retrieved the
-   affected revision so they can contact them directly.
+4. **Given** a quarantine, **When** it takes effect, **Then** an alert appears in the security
+   responders' view, the app shows a status banner on the extension, and the responder can
+   export the users and tools that retrieved the affected revision so they can contact them
+   directly.
 5. **Given** quarantined content, **When** the responder releases or permanently revokes
    it, **Then** the action needs a recorded reason and is audited.
 
@@ -226,7 +227,9 @@ user can call it, a disallowed user cannot, and quarantine stops calls immediate
 - A submitter edits content after approval. The approval no longer applies and the change
   re-enters scanning and review.
 - Someone retrieves a disabled or quarantined extension through a saved direct link or an
-  older revision. Retrieval is refused.
+  older revision. Retrieval is refused; the listing remains visible, greyed out with its status.
+- Early scanner rules over-flag benign content. Quarantined listings stay visible with their
+  status so owners can see why, and responders release false positives with a recorded reason.
 - The sign-in service is unavailable. Users cannot access the registry, and the outage is shown
   clearly without exposing content.
 - A staff member changes roles or leaves. Their owner and submitter rights end at their next
@@ -300,7 +303,8 @@ user can call it, a disallowed user cannot, and quarantine stops calls immediate
   through versioned, audited configuration without changing how users submit.
 - **FR-014**: By default, scanner findings MUST be shown to the reviewer and in the security
   responders' view. Content confirmed as malicious, whether by a scanner rule set to
-  contain or by a responder, MUST be contained automatically.
+  contain or by a responder, MUST be contained automatically, and every containment MUST raise
+  an alert in the security responders' view.
 - **FR-015**: Approval MUST apply to one exact revision. Any content change MUST require new
   scanning and approval.
 - **FR-016**: A submitter MUST NOT be able to approve their own submission.
@@ -321,14 +325,19 @@ user can call it, a disallowed user cannot, and quarantine stops calls immediate
 **Containment and traceability**
 
 - **FR-021**: Security responders MUST be able to quarantine an Extension, Plugin or a specific
-  revision, which stops every viewing, download, install and agent route.
+  revision. Quarantine MUST stop every content retrieval route (content, direct link, download,
+  install, update and agent). The listing MAY stay visible, greyed out and labelled with its
+  status, but MUST NOT expose content or an install action.
 - **FR-022**: Releasing or permanently revoking quarantined content MUST require a recorded
   reason.
 - **FR-023**: The system MUST keep a tamper-evident audit record of sign-ins, submissions, scan
   results, approvals, publications, retrievals, installs, quarantines and administrative changes,
   each tied to a person, time and exact revision.
-- **FR-024**: Security responders MUST be able to identify every user and AI tool that retrieved
-  a given revision.
+- **FR-024**: The system MUST track who is using what: each retrieval, install and update check
+  is recorded with the user, AI tool and revision. Security responders and platform
+  administrators MUST be able to see, for any Extension, Plugin or revision, which users and
+  tools retrieved it and which last reported it at an update check. Usage records follow
+  government privacy and retention requirements.
 
 **Operations and maintenance**
 
@@ -364,8 +373,9 @@ user can call it, a disallowed user cannot, and quarantine stops calls immediate
 - **FR-037**: The local Docker Compose environment MUST support repeatable demonstrations and
   user testing using synthetic content and role-specific personas, with a documented reset path
   that does not contact production identity services or use real credentials.
-- **FR-038**: Quarantined, released and revoked content MUST show its status in the app
-  (a withdrawal banner on the listing) and at the next update check. Security responders MUST be
+- **FR-038**: Quarantined, released and revoked content MUST show a state-specific status in the
+  app (a banner on the greyed-out listing for quarantined or revoked content; a released notice
+  otherwise) and at the next update check. Security responders MUST be
   able to export the users and tools that retrieved an affected revision for direct outreach.
   Push notification channels are out of scope for the MVP; the audit record MUST hold enough
   detail to add them later.
@@ -415,22 +425,23 @@ user can call it, a disallowed user cannot, and quarantine stops calls immediate
   all retrieval routes in each release.
 - **SC-005**: For any revision, a responder can list approvals, scans and retrievers in under 10
   minutes.
-- **SC-006**: During the pilot, scan turnaround and owner decision time are measured and
-  reported; the targets are a scan result within 15 minutes and an owner decision within 5
-  business days for 90% of submissions.
+- **SC-006**: During the pilot, the monthly report shows the share of submissions with a scan
+  result within 15 minutes and the share with an owner decision within 5 business days of
+  entering review; the target for each is 90%.
 - **SC-007**: Availability is measured during the pilot against a target of 99.5% of business
   hours each month; the target is confirmed before general availability.
 - **SC-008**: A failed release returns to the last good release automatically within 15 minutes.
 - **SC-009**: At least 90% of routine updates are applied without manual work.
 - **SC-010**: A new developer starts the full service locally in under 30 minutes.
-- **SC-011**: At least four specialist groups own an active Specialty within three months of
+- **SC-011** *(post-launch outcome)*: At least four specialist groups own an active Specialty within three months of
   launch.
 - **SC-012**: Before the governed gateway phase, 100% of attempts to register or access an MCP
   server through marketplace routes are refused, and no direct server endpoint is exposed.
 - **SC-013**: A developer can start or reset the local demo to a known synthetic state and
   demonstrate reader, contributor, Specialty-owner and security-responder journeys without
   external identity credentials.
-- **SC-014**: For 100% of quarantines in acceptance testing, the withdrawal banner is shown
+- **SC-014**: For 100% of quarantines in acceptance testing, the responder alert and status
+  banner are shown
   and the responder can export every recorded retriever of the affected revision within 5
   minutes.
 - **SC-015**: 100% of deployed components and dependencies have an inventory owner, and a new

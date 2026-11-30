@@ -25,8 +25,13 @@ change a blocking result to a passing result.
 - An authorized responder records a reason and targets an Extension, Plugin or exact Revision.
 - Quarantine immediately overrides publication state across web, API, direct link, download,
   install, agent and future MCP paths.
-- A responder can identify users and client tools that retrieved the affected Revision.
-- Quarantined, released and revoked content shows its status as a banner in the app and at the
+- Every containment, automatic or by a responder, raises an alert in the security responders'
+  view.
+- The quarantined listing stays visible, greyed out with its status, but exposes no content or
+  install action.
+- A responder can identify users and client tools that retrieved the affected Revision, and
+  which last reported it at an update check.
+- Quarantined, released and revoked content shows a state-specific status in the app and at the
   next update check. Responders can export the recorded retrievers for direct outreach.
 - Releasing quarantined content requires an explicit reason and satisfaction of the current
   scan/review policy. Permanent revocation is terminal and auditable.

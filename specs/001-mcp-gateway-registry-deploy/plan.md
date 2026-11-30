@@ -69,8 +69,8 @@ MCP server hosting or runtime enablement.
 - Repository: this becomes the dedicated application repository; legacy marketplace code on
   this branch is removed, and reusable content is kept as synthetic seed data.
 - Specialties: provisioned from identity-service groups; no code change to add, change or remove. Deleting a group retires its Specialty (hidden, closed to new work, content kept for reassignment); recreating it reactivates.
-- Incident communication (MVP): quarantine disables distribution, shows a withdrawal banner in
-  the app and at the next update check, and lets responders export who retrieved the revision
+- Incident communication (MVP): quarantine disables distribution (the listing stays visible, greyed out),
+  raises a responder alert, shows a status banner in the app and at the next update check, and lets responders export who retrieved the revision
   for direct outreach. Push notification channels are a later iteration.
 - MVP scope: keep it simple and iterate. There is no extension management today, so the MVP
   meets the constitutional minimums and improves security controls over time.
