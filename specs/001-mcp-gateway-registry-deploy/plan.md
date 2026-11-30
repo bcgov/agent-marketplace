@@ -42,8 +42,9 @@ workstation installation tests.
 deployment configuration, security controls and workstation adapters.
 
 **Performance Goals**: Meet the user-facing outcomes in the spec: 90% of new users find and
-install an extension in under 5 minutes, quarantine prevents retrieval within 5 minutes, and
-business-hours availability is at least 99.5%. Establish a capacity baseline during pilot
+install an extension in under 5 minutes and quarantine prevents retrieval within 5 minutes.
+Availability, scan turnaround and review time are measured during the pilot against the spec
+targets rather than gated before it. Establish a capacity baseline during pilot
 load testing; the spec does not yet state expected user or content volumes.
 
 **Constraints**: Accept any credential the Government of BC identity service recognizes as a
@@ -51,7 +52,7 @@ valid Government of BC credential; role-gate contribution and review, including 
 IDIR contributor path. Fail closed on missing or failed scans. No unapproved outbound
 telemetry. Verify operation under OpenShift restricted security constraints. Registry-only
 deployment must not publish MCP server endpoints or permit direct runtime access. Use full
-registry features for supported Skills/Agents content, but enforce MCP-server denial at the API
+registry features for skills, instructions, prompts, agents and Plugins (T001 confirms how each maps to upstream records), but enforce MCP-server denial at the API
 boundary; UI hiding alone is not a security control.
 
 **Scale/Scope**: Initial internal pilot with at least four specialist Specialties, provisioned
@@ -68,11 +69,13 @@ MCP server hosting or runtime enablement.
 - Repository: this becomes the dedicated application repository; legacy marketplace code on
   this branch is removed, and reusable content is kept as synthetic seed data.
 - Specialties: provisioned from identity-service groups; no code change to add, change or remove. Deleting a group retires its Specialty (hidden, closed to new work, content kept for reassignment); recreating it reactivates.
-- Notifications: a versioned Notification Event outbox with pluggable sinks. Launch with a
-  generic webhook and log sink; select the go-live channel later
-  (`research/notification-channel-options.md`).
+- Incident communication (MVP): quarantine disables distribution, shows a withdrawal banner in
+  the app and at the next update check, and lets responders export who retrieved the revision
+  for direct outreach. Push notification channels are a later iteration.
+- MVP scope: keep it simple and iterate. There is no extension management today, so the MVP
+  meets the constitutional minimums and improves security controls over time.
 - Clients: VS Code/GitHub Copilot, Claude Code and Codex at launch; Agent Builder deferred.
-- Scanners: none mandated. Trial several, with default action `notify`; at least one scanner is
+- Scanners: none mandated. Trial several, with default action `inform` (findings shown to reviewers and responders); at least one scanner is
   `required` so admission still fails closed.
 
 ## Constitution Check
@@ -84,7 +87,7 @@ MCP server hosting or runtime enablement.
 | Security-first admission and containment | Fail-closed extensible scans, exact-revision approval, no pre-gateway MCP endpoints, and quarantine across every delivery route are launch gates. | CONDITIONAL: the design defines a narrow gate and rejects native-only controls; route-complete enforcement and scanner behavior remain to be demonstrated. |
 | Government identity and least privilege | Government of BC credentials accepted; permissions enforced on every human, agent and content route; least-privileged service identities. Include an IDIR contributor path as required by the constitution. | CONDITIONAL: SSO pattern is evidenced; app role mapping, supported credentials and each negative path require acceptance tests. |
 | Specialist ownership and independent review | Specialty ownership maps to domain groups provisioned from the identity service; submitter cannot approve; approval binds to immutable content digest. | CONDITIONAL: approval must be implemented outside native status alone and proven against changed content and self-approval. |
-| Traceability and incident response | Audit actor, action, timestamp, outcome and digest; withdrawal blocks all direct and indirect distribution paths; Notification Events inform affected retrievers. | CONDITIONAL: product audit fields and all retrieval routes need verification; quarantine guard is a release blocker. |
+| Traceability and incident response | Audit actor, action, timestamp, outcome and digest; withdrawal blocks all direct and indirect distribution paths; an in-app withdrawal banner and update-check warning inform users, and responders can export retrievers for direct outreach. | CONDITIONAL: product audit fields and all retrieval routes need verification; quarantine guard is a release blocker. |
 | Simple and accessible experience | Validate discovery and installation with representative workstation users; disclose client limitations and trust status. | CONDITIONAL: acceptance criteria exist; usability, accessibility and client coverage need trials. |
 | Automated maintenance and recovery | Owned component inventory; automated, auto-merged dependency and image updates when checks pass; security gates; safe rollback, or stop/preserve evidence/escalate when unsafe; alerting; maintenance metrics; tested backup/restore. | CONDITIONAL: promotion and rollback pattern is identified; pipeline pinning, blocking scans, restore and recovery still require implementation evidence. |
 | Reproducible, reliable operations | Local Docker Compose and OpenShift via GitHub Actions and Argo CD; restricted identity/security policy; no committed secrets. | CONDITIONAL: hosted pattern is known; arbitrary-UID image operation, persistence, SCC and secret integration are untested. |
@@ -130,7 +133,7 @@ deployment/
     ├── platform-target.md     # Placeholders for license plate, GitOps repo, SSO client
     └── policies/              # Scanner, telemetry, network and immutable image settings
 
-registry-control/              # Minimal admission, distribution, Specialty and notification guard
+registry-control/              # Minimal admission, distribution and Specialty guard
 ├── pyproject.toml
 ├── src/registry_control/
 └── tests/

@@ -25,9 +25,9 @@ from prior research is recorded under Assumptions.
 - Q: Should access to browse and install marketplace content be limited to staff with IDIR credentials, or may other government SSO users also use it? → A: Anyone with a valid Government of BC credential can access the marketplace; submission and review remain role-restricted.
 - Q: Which OpenShift namespace and GitOps repository are the targets? → A: Not yet provisioned. Use placeholders (`<LICENSE_PLATE>`, `<TENANT_GITOPS_REPO>`) and build everything possible without them. This repository becomes the dedicated application repository; legacy marketplace files on this branch may be replaced.
 - Q: Who owns the initial Specialties? → A: Specialties are dynamic. They are provisioned automatically from identity-service groups following a naming convention, so administrators add, change or remove them without code or deployment changes.
-- Q: How are affected users notified during an incident? → A: Emit a structured notification event; the delivery channel is chosen before go-live. Options are recorded rather than fixed.
+- Q: How are affected users notified during an incident? → A: For the MVP, containment means disabling the extension so no new pulls occur, showing a withdrawal banner in the app and at the next update check, and giving responders the list of users who pulled it so they can contact them directly. Push notification channels are a later iteration once options are assessed.
 - Q: Which clients are launch requirements? → A: VS Code with GitHub Copilot, Claude Code and Codex. Agent Builder and other tools are deferred.
-- Q: Which scanners and blocking thresholds are required? → A: No specific scanners are required. Findings inform reviewers and notify security by default; multiple scanners may be trialled. Constitutional minimums still apply: every revision completes at least one required scan before review, and confirmed malicious content is contained automatically.
+- Q: Which scanners and blocking thresholds are required? → A: No specific scanners are required. Findings are shown to reviewers and in the security responders' view by default; multiple scanners may be trialled. No scanner detects every malicious extension, so detection is measured and improved over time rather than promised. Constitutional minimums still apply: every revision completes at least one required scan before review, and confirmed malicious content is contained automatically.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -80,8 +80,8 @@ the malicious one is blocked.
 2. **Given** a submission whose required scan cannot complete, **When** scanning finishes,
    **Then** the submission stays blocked and the submitter sees the reason in plain language.
 3. **Given** a submission with scanner findings, **When** scanning finishes, **Then** the
-   findings are shown to the reviewer, security is notified according to the scanner's
-   configured action, and content confirmed as malicious is contained automatically.
+   findings are shown to the reviewer and in the security responders' view, and content
+   confirmed as malicious is contained automatically.
 4. **Given** a submission that passes scanning, **When** a Specialty owner approves it,
    **Then** exactly the reviewed revision becomes available; any later change needs a new
    scan and approval.
@@ -117,9 +117,9 @@ why, and who had fetched it.
    it.
 3. **Given** a quarantine, **When** a user who installed the extension next checks for
    updates, **Then** they are told it was withdrawn and how to remove it.
-4. **Given** a quarantine, **When** it takes effect, **Then** a notification event naming the
-   affected revision and each user or tool that retrieved it is emitted for delivery to the
-   configured channel.
+4. **Given** a quarantine, **When** it takes effect, **Then** the app shows a withdrawal banner
+   on the extension, and the responder can export the users and tools that retrieved the
+   affected revision so they can contact them directly.
 5. **Given** quarantined content, **When** the responder releases or permanently revokes
    it, **Then** the action needs a recorded reason and is audited.
 
@@ -238,8 +238,9 @@ user can call it, a disallowed user cannot, and quarantine stops calls immediate
   deleted group retires the Specialty: it is removed from browsing and closed to new work,
   while its approved content is kept and labelled until reassigned or retired. Content is
   never silently deleted, and an accidental deletion is undone by recreating the group.
-- A notification channel is unavailable. Notification events are retained and retried; the
-  quarantine itself is not delayed.
+- A user who pulled a withdrawn extension doesn't return to the app or run an update check.
+  The responder uses the retriever list to contact them directly; offline copies cannot be
+  recalled remotely.
 - A scanner reports findings but none is confirmed malicious. The findings are shown to the
   reviewer and do not by themselves block review.
 - A Plugin contains a quarantined or withdrawn Extension. Installation of the Plugin is refused
@@ -295,10 +296,10 @@ user can call it, a disallowed user cannot, and quarantine stops calls immediate
 - **FR-012**: Scanning MUST fail closed: if no required scan completes for a revision, the
   submission MUST stay blocked. At least one scanner MUST be marked required.
 - **FR-013**: Platform administrators MUST be able to add, remove, reconfigure or change each
-  scanner's mode (required or advisory) and its finding action (inform, notify or contain)
+  scanner's mode (required or advisory) and its finding action (inform or contain)
   through versioned, audited configuration without changing how users submit.
-- **FR-014**: By default, scanner findings MUST be shown to the reviewer and security
-  responders MUST be notified. Content confirmed as malicious, whether by a scanner rule set to
+- **FR-014**: By default, scanner findings MUST be shown to the reviewer and in the security
+  responders' view. Content confirmed as malicious, whether by a scanner rule set to
   contain or by a responder, MUST be contained automatically.
 - **FR-015**: Approval MUST apply to one exact revision. Any content change MUST require new
   scanning and approval.
@@ -363,10 +364,11 @@ user can call it, a disallowed user cannot, and quarantine stops calls immediate
 - **FR-037**: The local Docker Compose environment MUST support repeatable demonstrations and
   user testing using synthetic content and role-specific personas, with a documented reset path
   that does not contact production identity services or use real credentials.
-- **FR-038**: Quarantine, release, revocation, malicious findings and failed automation MUST emit
-  structured, versioned notification events that identify the affected revision, affected users
-  and tools, reason and recommended action. Events MUST be retained and retried until a
-  configured channel accepts them, and channels MUST be pluggable.
+- **FR-038**: Quarantined, released and revoked content MUST show its status in the app
+  (a withdrawal banner on the listing) and at the next update check. Security responders MUST be
+  able to export the users and tools that retrieved an affected revision for direct outreach.
+  Push notification channels are out of scope for the MVP; the audit record MUST hold enough
+  detail to add them later.
 - **FR-039**: Every deployed component and dependency MUST be listed in an inventory with an
   owner and update path; the pipeline MUST fail if a deployed component is missing from it.
 - **FR-040**: When rollback is unsafe or verification fails, automation MUST stop further
@@ -386,8 +388,6 @@ user can call it, a disallowed user cannot, and quarantine stops calls immediate
 - **Specialty**: A named domain area whose extensions are owned and governed by a domain team.
   It is provisioned from an identity-service group that follows the Specialty naming convention.
 - **Owning group**: A set of specialists responsible for approving and maintaining a Specialty.
-- **Notification event**: A structured, versioned record of an incident or automation outcome,
-  with the affected revision, users, tools, reason and recommended action, plus delivery status.
 - **Submission**: A request to add or change a revision, with submitter, status and blocking
   reasons.
 - **Scan result**: The outcome of one scanner on one revision, including findings, severity and
@@ -407,15 +407,19 @@ user can call it, a disallowed user cannot, and quarantine stops calls immediate
   minutes without help.
 - **SC-002**: 100% of access attempts without a valid Government of BC credential are denied,
   and every supported Government of BC credential type is accepted, in acceptance testing.
-- **SC-003**: 100% of submissions are scanned before review, and 100% of seeded malicious test
-  submissions covered by enabled scanners are blocked.
+- **SC-003**: 100% of submissions are scanned before review. Detection of a synthetic
+  malicious test set is measured and reported for each scanner configuration; it is a
+  baseline to improve, not a launch threshold, because no available scanner detects every
+  malicious extension.
 - **SC-004**: Quarantine stops retrieval through every route within 5 minutes, verified across
   all retrieval routes in each release.
 - **SC-005**: For any revision, a responder can list approvals, scans and retrievers in under 10
   minutes.
-- **SC-006**: Contributors receive a scan result within 15 minutes and an owner decision within
-  5 business days for 90% of submissions.
-- **SC-007**: The service is available 99.5% of business hours each month.
+- **SC-006**: During the pilot, scan turnaround and owner decision time are measured and
+  reported; the targets are a scan result within 15 minutes and an owner decision within 5
+  business days for 90% of submissions.
+- **SC-007**: Availability is measured during the pilot against a target of 99.5% of business
+  hours each month; the target is confirmed before general availability.
 - **SC-008**: A failed release returns to the last good release automatically within 15 minutes.
 - **SC-009**: At least 90% of routine updates are applied without manual work.
 - **SC-010**: A new developer starts the full service locally in under 30 minutes.
@@ -426,8 +430,8 @@ user can call it, a disallowed user cannot, and quarantine stops calls immediate
 - **SC-013**: A developer can start or reset the local demo to a known synthetic state and
   demonstrate reader, contributor, Specialty-owner and security-responder journeys without
   external identity credentials.
-- **SC-014**: For 100% of quarantines in acceptance testing, a notification event naming every
-  recorded retriever of the affected revision is available to the configured channel within 5
+- **SC-014**: For 100% of quarantines in acceptance testing, the withdrawal banner is shown
+  and the responder can export every recorded retriever of the affected revision within 5
   minutes.
 - **SC-015**: 100% of deployed components and dependencies have an inventory owner, and a new
   Specialty group becomes usable within 15 minutes without a code change or deployment.
@@ -451,10 +455,12 @@ user can call it, a disallowed user cannot, and quarantine stops calls immediate
   this repository for transfer when they exist.
 - This repository becomes the dedicated application repository. Legacy marketplace files on
   this branch may be removed or replaced; reusable content is kept only as synthetic seed data.
-- The notification delivery channel, such as email, chat or webhook, is selected before go-live.
-  Until then, events are recorded and exposed through a generic webhook and local log sink.
+- Push notifications (email, chat or webhook) are a later iteration. The MVP relies on the
+  in-app withdrawal banner, update-check warning and responder outreach using the retriever list.
+- This is a simple MVP replacing no existing management of agent extensions. Security controls
+  start with the constitutional minimums and are improved iteratively.
 - No specific scanner is mandated. The first release trials several scanners and starts with
-  findings that inform reviewers and notify security, rather than strict blocking thresholds.
+  findings shown to reviewers and security responders, rather than strict blocking thresholds.
 - The first release targets VS Code with GitHub Copilot, Claude Code and Codex users. Agent
   Builder, Cursor and other tools are deferred until their installation paths are verified.
 - Users have network access to the internal service from government workstations.

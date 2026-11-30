@@ -86,13 +86,12 @@ One scanner's recorded assessment of one Revision.
 - **completion time and outcome**: Pass, finding, failed, timed out or indeterminate.
 - **findings**: Finding identifiers, severity and explanation.
 - **blocking decision**: Whether policy prevents review or publication.
-- **scanner mode and finding action**: `required` or `advisory`; `inform`, `notify` or `contain`.
+- **scanner mode and finding action**: `required` or `advisory`; `inform` or `contain`.
 
 The aggregate admission decision is fail-closed when a required scan is missing or unsuccessful.
-At least one scanner is required. `inform` shows findings to the reviewer, `notify` also emits a
-Notification Event to security responders, and `contain` automatically quarantines the
-Revision. The default action is `notify`. Scanner configuration changes are attributable and
-versioned.
+At least one scanner is required. `inform` (the default) shows findings to the reviewer and in
+the security responders' view; `contain` automatically quarantines the Revision. Scanner
+configuration changes are attributable and versioned.
 
 ### Approval
 
@@ -113,6 +112,8 @@ Architecture.
 
 - **id, name and purpose**
 - **owner group**: Government identity group responsible for review and lifecycle.
+- **source group id**: The identity service's stable group identifier; synchronization tracks
+  the group by this id, so a rename is detected as a rename rather than a delete and create.
 - **source group path**: Identity-service group following the convention
   `/registry/specialties/<slug>`; owners are members of its `owners` subgroup. Group attributes
   supply the display name and purpose.
@@ -127,7 +128,7 @@ Specialties are provisioned and updated automatically from their source group:
 | Group renamed or attributes changed | unchanged | Name, display name and purpose follow the group. |
 | Last owner removed (group still exists) | `ownerless` | Still browsable; submissions and approvals are held; operators are alerted. |
 | Group deleted | `retired` | Hidden from browsing; no new submissions, updates or approvals. Approved Extensions stay installable with a "retired Specialty" label until an administrator reassigns them to another Specialty or retires them. Operators are alerted. |
-| Group with the same slug recreated | `active` | Specialty is reactivated with its retained content. |
+| Group with the same slug recreated (new group id) | `active` | Specialty is reactivated with its retained content and the new group id is recorded. |
 
 Every transition is audited. No transition deletes Extensions, Revisions or audit history.
 
@@ -156,22 +157,6 @@ Events include authentication, submission, scan completion/failure, review, publ
 retrieval, installation, quarantine, release/revocation, access changes and administrative
 actions.
 
-### Notification Event
-
-A versioned, channel-independent message for incidents and automation outcomes.
-
-- **event id, type and schema version**: For example `extension.quarantined`,
-  `extension.released`, `extension.revoked`, `scan.finding`, `automation.failed`.
-- **occurred time and source audit event id**
-- **subject**: Target type/id, revision digest and Specialty.
-- **affected principals and clients**: Recorded retrievers of the affected revision, when
-  applicable.
-- **severity, reason and recommended action**
-- **delivery status**: Per channel, pending, delivered or failed, with attempt count.
-
-Events are written to a durable outbox in the same transaction as the triggering audit event
-and retried until a configured channel accepts them. Channel failures never delay containment.
-
 ### MCP Server Listing (later phase)
 
 An approved registry record describing an MCP server; it does not itself permit runtime calls.
@@ -191,7 +176,9 @@ must authorize each call against the user's effective identity and this listing'
 - A Plugin has a versioned manifest Revision that pins one or more Extension Revisions.
 - A Revision belongs to one Submission and has zero or more Scan Results; publication requires
   all required scans to pass and one Approval for its digest.
-- An Extension belongs to one active Specialty for ownership and review.
+- An Extension belongs to one Specialty for ownership and review. New submissions, updates and
+  approvals require an `active` Specialty. An Extension in a `retired` Specialty keeps that
+  association for provenance only until an administrator reassigns or retires it.
 - A Plugin groups one or more Extensions and pins each to an exact approved Revision. If any
   included Revision is quarantined, withdrawn or unavailable, the Plugin cannot be installed.
 - A Specialty maps to an authoritative Government of BC identity group through its source group

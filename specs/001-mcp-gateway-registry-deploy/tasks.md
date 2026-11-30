@@ -33,19 +33,19 @@ local and hosted deployment targets.
 
 ## Phase 2: Foundational
 
-**Purpose**: Implement shared identity, authorization, persistence, audit and notification
+**Purpose**: Implement shared identity, authorization, persistence, audit and retrieval-tracking
 boundaries that every story depends on. No user-story work may bypass the feasibility gate.
 
 - [ ] T008 Scaffold the Python 3.12 control service and its test configuration in `registry-control/pyproject.toml` and `registry-control/src/registry_control/app.py`, including only the modules the T001 decision keeps.
 - [ ] T009 Resolve the authenticated Government of BC principal and current role/group claims in `registry-control/src/registry_control/identity.py`, using the canonical fields in `data-model.md`: `Principal.subject`, `Principal.credential issuer/type`, `Principal.roles/groups`, and `Principal.status`.
 - [ ] T010 Enforce deny-by-default authorization on web, agent, API, direct-content and installer routes, and deny MCP server registration/retrieval before the gateway phase, in `registry-control/src/registry_control/authorization.py`.
-- [ ] T011 Create the persistence adapter for control-service-owned admission, policy, incident and notification-outbox records, without duplicating the extension catalog, in `registry-control/src/registry_control/persistence.py`.
+- [ ] T011 Create the persistence adapter for control-service-owned admission, policy, and incident records, without duplicating the extension catalog, in `registry-control/src/registry_control/persistence.py`.
 - [ ] T012 Implement append-only, tamper-evident audit recording and a catalog of required producers (authentication, submission, scan, review, publication, retrieval, installation, quarantine, release/revocation, access change, Specialty sync, scanner configuration and administrative action) in `registry-control/src/registry_control/audit.py`, citing `data-model.md`: `Audit Event.event id, actor, action and time`, `Audit Event.target Extension/Plugin, revision digest and Specialty`, `Audit Event.outcome and reason`, and `Audit Event.request/client context`.
-- [ ] T013 Implement the Notification Event outbox, retry and pluggable sinks (generic webhook and structured log) in `registry-control/src/registry_control/notifications.py`, citing `data-model.md`: `Notification Event.event id, type and schema version`, `Notification Event.occurred time and source audit event id`, `Notification Event.subject`, `Notification Event.affected principals and clients`, `Notification Event.severity, reason and recommended action`, and `Notification Event.delivery status`.
-- [ ] T014 Add foundational tests in `tests/registry-security/test_foundation.py` for: credential rejection; a positive IDIR contributor path; a non-IDIR Government of BC reader path; current-role enforcement; identity-provider outage; audit attribution with a test that every producer in the T012 catalog emits an event; outbox retry; and denied MCP routes.
+- [ ] T013 Record every retrieval (listing, content, download, install, agent and update) with principal, client tool, Extension/Plugin and revision digest as `retrieval` audit events, and expose a per-revision retriever query for incident outreach, in `registry-control/src/registry_control/retrievals.py`, citing `data-model.md`: `Audit Event.target Extension/Plugin, revision digest and Specialty` and `Audit Event.request/client context`.
+- [ ] T014 Add foundational tests in `tests/registry-security/test_foundation.py` for: credential rejection; a positive IDIR contributor path; a non-IDIR Government of BC reader path; current-role enforcement; identity-provider outage; audit attribution with a test that every producer in the T012 catalog emits an event; retrieval recording; and denied MCP routes.
 
 **Checkpoint**: The hardening spike passed, configuration is pinned, and all stories can use the
-same identity, authorization, audit and notification boundary.
+same identity, authorization, audit and retrieval-tracking boundary.
 
 ---
 
@@ -90,7 +90,7 @@ revision approved by a different authorized owner becomes discoverable.
 
 ### Tests
 
-- [ ] T023 [P] [US2] Add admission tests in `tests/registry-security/test_admission.py` for: hidden pending submissions; each asset type; an accepted IDIR contributor submission; duplicate Extension names; required-scan failure; `inform`, `notify` and `contain` actions; digest changes after approval; self-approval; and publication.
+- [ ] T023 [P] [US2] Add admission tests in `tests/registry-security/test_admission.py` for: hidden pending submissions; each asset type; an accepted IDIR contributor submission; duplicate Extension names; required-scan failure; `inform` and `contain` actions; digest changes after approval; self-approval; and publication.
 - [ ] T024 [P] [US2] Add scanner adapter contract tests for complete bundle coverage, timeout, malformed output, required/advisory modes, audited configuration changes and policy versioning in `tests/registry-contract/test_scanners.py`.
 
 ### Implementation
@@ -100,10 +100,10 @@ revision approved by a different authorized owner becomes discoverable.
 - [ ] T027 [US2] Define the replaceable scanner interface and versioned policy in `registry-control/src/registry_control/scanners/base.py` and `deployment/mcp-gateway-registry/policies/scanners.yaml`. Administrators add, remove, reconfigure or change mode/action by pull request; reload is audited.
 - [ ] T028 [P] [US2] Implement trial scanner adapters (the upstream built-in skill scanner, a custom YARA/regex prompt-injection rule pack and secret scanning) in `registry-control/src/registry_control/scanners/`.
 - [ ] T029 [US2] Compare the trial scanners against a synthetic malicious and benign corpus in `tests/fixtures/scanner-corpus/`, and record detection, false positives, runtime and maintenance cost in `research/scanner-trial.md`.
-- [ ] T030 [US2] Implement full-bundle, digest-bound admission with fail-closed required scans and `inform`/`notify`/`contain` handling in `registry-control/src/registry_control/admission.py`.
+- [ ] T030 [US2] Implement full-bundle, digest-bound admission with fail-closed required scans and `inform`/`contain` handling in `registry-control/src/registry_control/admission.py`.
 - [ ] T031 [US2] Record each Approval against the exact revision digest and reject self-approval or approval by a non-owner in `registry-control/src/registry_control/models/approval.py`, citing `data-model.md`: `Approval.reviewer principal`, `Approval.revision digest`, `Approval.decision and reason`, and `Approval.decision time`.
 - [ ] T032 [US2] Implement Plugin manifest validation, and block publication unless every included Extension revision is still approved, in `registry-control/src/registry_control/models/plugin.py`, citing `data-model.md`: `Plugin.id, name and description`, `Plugin.owner Specialty`, `Plugin.manifest revision and digest`, `Plugin.included revisions`, `Plugin.supported clients`, `Plugin.state`, and `Plugin.scan results and approval`.
-- [ ] T033 [US2] Connect the product's submission and review interfaces to the admission workflow, show reviewers all findings and submitters plain-language status, and emit `scan.finding` Notification Events in `registry-control/src/registry_control/registry_adapter.py`.
+- [ ] T033 [US2] Connect the product's submission and review interfaces to the admission workflow, show reviewers all findings and submitters plain-language status, and show findings in the security responders' view in `registry-control/src/registry_control/registry_adapter.py`.
 
 **Checkpoint**: Submissions remain private until required scans complete and an eligible
 non-submitter approves the exact digest; edits always restart admission.
@@ -113,17 +113,17 @@ non-submitter approves the exact digest; edits always restart admission.
 ## Phase 5: User Story 3 - Contain a malicious or compromised extension or Plugin (Priority: P1)
 
 **Goal**: Security responders can quarantine, investigate, release or revoke content, with
-distribution blocked across every route, affected users notified and history attributable.
+distribution blocked across every route, affected users shown a withdrawal banner and identifiable for outreach, and history attributable.
 
 **Independent Test**: Quarantine a published Extension, Plugin and specific Revision. Verify
-listing, direct-link, API, agent, download and install denial within five minutes; check that a
-notification event names every recorded retriever; inspect retrieval history; then test
+listing, direct-link, API, agent, download and install denial within five minutes; check that the
+withdrawal banner appears and the retriever export lists every recorded retriever; inspect retrieval history; then test
 reason-required release and permanent revocation.
 
 ### Tests
 
 - [ ] T034 [P] [US3] Add route-by-route quarantine, direct-link, stale-revision, Plugin-component, release and revocation tests that assert denial within 5 minutes (SC-004) in `tests/registry-security/test_quarantine.py`.
-- [ ] T035 [P] [US3] Add incident-trace tests for actor, client, digest, scans, approvals and retrievers, including a 10-minute responder query budget (SC-005) and affected-retriever notification within 5 minutes (SC-014), in `tests/registry-contract/test_incident_trace.py`.
+- [ ] T035 [P] [US3] Add incident-trace tests for actor, client, digest, scans, approvals and retrievers, including a 10-minute responder query budget (SC-005) and the withdrawal banner plus a complete retriever export within 5 minutes (SC-014), in `tests/registry-contract/test_incident_trace.py`.
 
 ### Implementation
 
@@ -131,11 +131,11 @@ reason-required release and permanent revocation.
 - [ ] T037 [US3] Enforce quarantine before every listing, content, direct-link, download, install, agent and update response in `registry-control/src/registry_control/distribution_guard.py`.
 - [ ] T038 [US3] Build responder incident queries across revisions, Scan Results, Approvals and retrievals in `registry-control/src/registry_control/incident_trace.py`.
 - [ ] T039 [US3] Implement reason-required release and permanent revocation, with the current scan/review policy and an audit event, in `registry-control/src/registry_control/incident_response.py`.
-- [ ] T040 [US3] Emit `extension.quarantined`, `extension.released` and `extension.revoked` Notification Events naming affected retrievers and recommended removal steps in `registry-control/src/registry_control/incident_response.py`; compare go-live channel options in `research/notification-channel-options.md`.
+- [ ] T040 [US3] Show a withdrawal banner on quarantined, released and revoked listings via the supported upstream interface, and add a responder CSV/JSON export of a revision's retrievers (from T013) for direct outreach, in `registry-control/src/registry_control/incident_response.py`. Record push notification options as a later iteration in `research/notification-channel-options.md`.
 - [ ] T041 [US3] Make client update checks report withdrawn content and give safe removal or replacement guidance, without claiming to erase offline copies, in `client-install/update_check.py`.
 
 **Checkpoint**: An active quarantine overrides all publication and cached-link states; affected
-retrievers are identified and notified; the responder can reconstruct who retrieved what.
+retrievers see a withdrawal banner and can be exported for outreach; the responder can reconstruct who retrieved what.
 
 ---
 
@@ -158,7 +158,7 @@ an active Specialty's approved content.
 ### Implementation
 
 - [ ] T043 [US4] Implement the Specialty model and ownership validation in `registry-control/src/registry_control/models/specialty.py`, citing `data-model.md`: `Specialty.id, name and purpose`, `Specialty.owner group`, `Specialty.source group path`, `Specialty.members and membership source`, and `Specialty.status`.
-- [ ] T044 [US4] Implement scheduled and sign-in-triggered synchronization from `/registry/specialties/<slug>` groups (display name and purpose from group attributes), applying the `data-model.md` `Specialty.status` transitions (`active`, `ownerless`, `retired`, reactivation) with audited changes, operator alerts and an administrator action to reassign a retired Specialty's Extensions, in `registry-control/src/registry_control/specialty_sync.py`.
+- [ ] T044 [US4] Implement scheduled and sign-in-triggered synchronization from `/registry/specialties/<slug>` groups, tracked by `data-model.md` `Specialty.source group id` so renames are distinguished from recreation (display name and purpose from group attributes), applying the `data-model.md` `Specialty.status` transitions (`active`, `ownerless`, `retired`, reactivation) with audited changes, operator alerts and an administrator action to reassign a retired Specialty's Extensions, in `registry-control/src/registry_control/specialty_sync.py`.
 - [ ] T045 [US4] Check current group membership on every Specialty approval, update and retirement action in `registry-control/src/registry_control/specialty_authorization.py`.
 - [ ] T046 [US4] Document the group naming convention and administrator procedure for adding, changing and removing Specialties in `deployment/mcp-gateway-registry/platform-target.md`, and show owner and purpose in Specialty browsing via the supported upstream interface.
 
@@ -191,9 +191,9 @@ dependency and an unsafe rollback; verify alert, rollback or escalation, and dat
 - [ ] T052 [US5] Encode only verified settings for the platform-assigned non-root UID, restricted security policy and persistent-storage identity in `gitops/registry/values/{dev,test,prod}.yaml`.
 - [ ] T053 [US5] Configure health-based rollout checks and last-known-good rollback. When rollback is unsafe or verification fails, stop rollout, preserve evidence and emit an `automation.failed` event; prevent Argo CD from silently undoing an emergency rollback. Implement in `gitops/registry/templates/` and `.github/workflows/registry-rollback.yml`.
 - [ ] T054 [US5] Re-scan deployed image SBOMs on a schedule against current advisories and trigger containment or rollback for poisoned dependencies in `.github/workflows/registry-poison-watch.yml`.
-- [ ] T055 [US5] Configure scheduled backups and automate restore verification for extension records, approvals, audit history and the notification outbox in `gitops/registry/templates/` and `scripts/registry/verify-restore.sh`.
+- [ ] T055 [US5] Configure scheduled backups and automate restore verification for extension records, approvals, and audit history in `gitops/registry/templates/` and `scripts/registry/verify-restore.sh`.
 - [ ] T056 [US5] Disable outbound telemetry and test the egress policy independently of application configuration in `deployment/mcp-gateway-registry/policies/network.yaml` and `tests/operations/test_telemetry_egress.py`.
-- [ ] T057 [US5] Report automation success/failure, human interventions, update lead time and the share of updates applied without manual work (SC-009) in `scripts/registry/maintenance-report.py` and a scheduled job in `.github/workflows/registry-maintenance-report.yml`.
+- [ ] T057 [US5] Report automation success/failure, human interventions, update lead time the share of updates applied without manual work (SC-009), and the pilot measurements for scan turnaround, owner decision time (SC-006) and business-hours availability (SC-007) in `scripts/registry/maintenance-report.py` and a scheduled job in `.github/workflows/registry-maintenance-report.yml`.
 
 **Checkpoint**: The local quickstart and staged hosted path are reproducible; unsafe releases are
 blocked, rolled back or escalated; restore evidence and maintenance metrics are recorded.
@@ -279,7 +279,7 @@ across the release scope.
 ```text
 US1: T015 discovery contract tests || T016 workstation installation tests
 US2: T023 admission tests || T024 scanner contract tests || T028 trial scanner adapters
-US3: T034 quarantine route tests || T035 incident-trace and notification tests
+US3: T034 quarantine route tests || T035 incident-trace and retriever-export tests
 US4: T042 ownership tests || T047 operations tests (independent test files)
 US5: T047 operations tests || T042 ownership tests (independent test files)
 US6: T058 gateway role tests || T059 bypass/quarantine tests (runtime remains gated)
@@ -297,8 +297,8 @@ US6: T058 gateway role tests || T059 bypass/quarantine tests (runtime remains ga
 ### Production Registry MVP
 
 Production launch requires **US1–US5** plus T068: trusted discovery and installation,
-admission with fail-closed required scans and exact-digest review, quarantine with notification
-and audit, group-driven Specialty ownership, and tested deployment, maintenance and recovery.
+admission with fail-closed required scans and exact-digest review, quarantine with a withdrawal banner,
+retriever export and audit, group-driven Specialty ownership, and tested deployment, maintenance and recovery.
 The US6 gateway phase stays disabled until its separate release gate passes.
 
 ### Notes

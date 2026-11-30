@@ -7,9 +7,9 @@
 3. Each scanner result records its identity/version, policy version, outcome, findings and time.
 4. A missing, failed, timed-out or indeterminate required scan blocks the Submission. It is not
    eligible for owner approval or publication. At least one scanner is required.
-5. Findings follow each scanner's configured action: `inform` shows them to the reviewer,
-   `notify` (the default) also emits a Notification Event to security responders, and `contain`
-   quarantines the Revision automatically. A responder confirming content as malicious also
+5. Findings follow each scanner's configured action: `inform` (the default) shows them to the
+   reviewer and in the security responders' view, and `contain` quarantines the Revision
+   automatically. A responder confirming content as malicious also
    contains it.
 6. A Submission whose required scans completed proceeds to Specialty-owner review, with all
    findings visible to the reviewer.
@@ -26,9 +26,8 @@ change a blocking result to a passing result.
 - Quarantine immediately overrides publication state across web, API, direct link, download,
   install, agent and future MCP paths.
 - A responder can identify users and client tools that retrieved the affected Revision.
-- Quarantine, release and revocation emit a Notification Event naming the affected revision and
-  its recorded retrievers. Events are retained and retried; channel delivery never blocks
-  containment.
+- Quarantined, released and revoked content shows its status as a banner in the app and at the
+  next update check. Responders can export the recorded retrievers for direct outreach.
 - Releasing quarantined content requires an explicit reason and satisfaction of the current
   scan/review policy. Permanent revocation is terminal and auditable.
 - A later installer check reports withdrawal with clear removal guidance; the system does not
