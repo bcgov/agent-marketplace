@@ -1,0 +1,11 @@
+flowchart TB
+  Hub["BC Gov Hub vWAN<br/>(Platform / Public Cloud)"]
+  VNet["${vnet_name}<br/>RG: ${vnet_rg}<br/>Address Space: ${address_prefixes} (${total_ips} IPs, ${free_ips} free)<br/>Owner: Public Cloud (${deployed_by})"]
+
+  Hub --- VNet
+
+  subgraph Subnets["Allocated Subnets (${allocated_ips} / ${total_ips} IPs)"]
+${subnet_nodes}
+  end
+
+${subnet_edges}

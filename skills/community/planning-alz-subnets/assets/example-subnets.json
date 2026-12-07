@@ -1,0 +1,62 @@
+{
+  "environment": "example",
+  "capturedAt": "2026-01-01",
+  "captureSource": "example_fictional",
+  "subscriptionName": "example-subscription",
+  "vnet": {
+    "name": "example-vwan-spoke",
+    "resourceGroup": "example-networking",
+    "location": "canadacentral",
+    "addressPrefixes": [
+      "10.20.30.0/24"
+    ],
+    "totalIps": 256,
+    "allocatedIps": 144,
+    "freeIps": 112,
+    "deployedBy": "example"
+  },
+  "subnets": [
+    {
+      "name": "snet-example-app",
+      "cidr": "10.20.30.0/26",
+      "total_ips": 64,
+      "usable_ips": 59,
+      "net_aca_ips": 50,
+      "ip_configs": 1,
+      "sals": 1,
+      "delegations": "Microsoft.App/environments",
+      "nsg": "nsg-example-app",
+      "control_owner": "app_team (assumed)",
+      "resources": "cae-example",
+      "recommendation": "Keep current CIDR."
+    },
+    {
+      "name": "snet-example-pe",
+      "cidr": "10.20.30.64/26",
+      "total_ips": 64,
+      "usable_ips": 59,
+      "net_aca_ips": "",
+      "ip_configs": 5,
+      "sals": 0,
+      "delegations": "none",
+      "nsg": "nsg-example-pe",
+      "control_owner": "app_team (assumed)",
+      "resources": "pe-example-kv",
+      "recommendation": "Keep current CIDR."
+    },
+    {
+      "name": "snet-example-vm",
+      "cidr": "10.20.30.192/28",
+      "total_ips": 16,
+      "usable_ips": 11,
+      "net_aca_ips": "",
+      "ip_configs": 1,
+      "sals": 0,
+      "delegations": "none",
+      "nsg": "nsg-example-vm",
+      "control_owner": "app_team (assumed)",
+      "resources": "vm-example-nic",
+      "recommendation": "Keep current CIDR."
+    }
+  ]
+}

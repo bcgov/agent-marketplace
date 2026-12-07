@@ -1,0 +1,30 @@
+schema-version: bcgov-extension/v1alpha1
+id: bcgov-public/planning-alz-subnets
+display-name: "Planning ALZ Subnets"
+summary: "Discover live spoke VNet allocations, separate Landing Zone platform boundaries from app-team-controlled subnets, analyze right-sizing, and generate repeatable `.md`, `.mmd`, `.csv`, and `.json` subnet maps."
+publisher: Province of British Columbia
+maintainers:
+  - "@richfrem"
+support: https://github.com/bcgov/agent-marketplace/issues
+license: Apache-2.0
+lifecycle: active
+prerequisites:
+  - "Azure CLI signed in with read access to the spoke VNet"
+  - "Python 3.10 or later"
+  - "Optional treemap: assets/requirements.txt"
+capabilities:
+  filesystem:
+    read:
+      - "workspace files"
+    write:
+      - "generated output files after confirmation"
+  network: []
+  commands:
+    - "map_spoke_subnets.py"
+    - "render_subnet_treemap.py"
+    - "test_map_spoke_subnets.py"
+    - "validate_snapshot.py"
+  environment-variables: []
+  secret-names: []
+  data-classes:
+    - PUBLIC
