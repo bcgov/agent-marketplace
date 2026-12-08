@@ -1,6 +1,6 @@
 # Contributing to the BC Gov Agent Marketplace
 
-Contributions use signed commits on branches in `bcgov/agent-marketplace`. The author must be a member of the GitHub `bcgov` organization; this is an eligibility proxy, not employment verification. The eligibility workflow fails closed when it cannot confirm membership. See the [intake policy](docs/COMMUNITY_INTAKE_POLICY.md) for token requirements and troubleshooting. Fork pull requests fail closed. If you lack branch access, keep your staged package and request access through a repository issue.
+Contributions use signed commits on branches in `bcgov/agent-marketplace`. The author must be a member of the GitHub `bcgov` organization with branch write access; this is an eligibility proxy, not employment verification. See the [intake policy](docs/COMMUNITY_INTAKE_POLICY.md) for details. Fork pull requests fail closed. If you lack branch access, keep your staged package and request access through a repository issue.
 
 ## Preferred authoring path
 
