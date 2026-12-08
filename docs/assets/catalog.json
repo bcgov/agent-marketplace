@@ -1000,27 +1000,32 @@
           "map_spoke_subnets.py",
           "render_subnet_treemap.py",
           "test_map_spoke_subnets.py",
-          "validate_snapshot.py"
+          "validate_snapshot.py",
+          "az"
         ],
         "data-classes": [
-          "PUBLIC"
+          "INTERNAL"
         ],
         "environment-variables": [],
         "filesystem": {
           "read": [
-            "workspace files"
+            "snapshot JSON and skill templates"
           ],
           "write": [
-            "generated output files after confirmation"
+            "subnet map files (md, mmd, csv, json, html, png) in the chosen output folder"
           ]
         },
-        "network": [],
+        "network": [
+          "management.azure.com",
+          "login.microsoftonline.com",
+          "cdn.plot.ly"
+        ],
         "secret-names": []
       },
       "compatibility": {
         "not-ready-on": []
       },
-      "content-digest": "sha256:05358af1cb85a0f6634b1a61b704fd9d084caf926a7f4fd0a54fdbca8f2dfa9e",
+      "content-digest": "sha256:6fdf74c2df543a1527c5059f3ceef170e3dbc5d6f25bc38bb32254cce43ab6aa",
       "display-name": "Planning ALZ Subnets",
       "files": [
         {
@@ -1050,8 +1055,8 @@
         },
         {
           "path": "bcgov-extension.yaml",
-          "sha256": "69f2d4a654dd1572649cd7070aeb2036318afcbc244fb6b3cfa589d59c7807ea",
-          "size": 1006
+          "sha256": "ab9d3ea1c33d40d9ea1beb93d8d27a98afd1baffa4dd1cee39c5886b0c428bb7",
+          "size": 1094
         },
         {
           "path": "references/ideal-spoke-subnet-architecture.md",
@@ -1070,23 +1075,23 @@
         },
         {
           "path": "scripts/map_spoke_subnets.py",
-          "sha256": "eeebe7776077ce9ec1d789493bf8ba9f8721f06f616242df5fe132fa9c77093f",
-          "size": 20083
+          "sha256": "d5c1256bccdba4a0519f09bc65bde70713a2f78059afb554b796dec163ff9ff5",
+          "size": 19861
         },
         {
           "path": "scripts/render_subnet_treemap.py",
-          "sha256": "5d0e1ceb6fe61cfa8a94fd24293d39f856528bb11b92b63d03107844352897fb",
-          "size": 17119
+          "sha256": "10ca7f01a335c871717d579cb02998a0857fcafa4d4bd1a1dd48a3822532b6fe",
+          "size": 17244
         },
         {
           "path": "scripts/test_map_spoke_subnets.py",
-          "sha256": "d2766afba94cd96971526e1beeeb503742a870a8a89fb687a7b77b4899f0f0ff",
-          "size": 5963
+          "sha256": "2cf76bbd4b7961e0a1b05f56d2f4a59ec0be47fe89f05f906c601bee86e7cd11",
+          "size": 5997
         },
         {
           "path": "scripts/validate_snapshot.py",
-          "sha256": "331a2b8f3989ac0d3db31b6f8a90124ef91f3f0cbc5bc09e336d1f121cb3998c",
-          "size": 4894
+          "sha256": "fc1df5b030db8e316e7e672bef727227e3ecedffd46a4b54ea4cdc0fefb122b9",
+          "size": 4759
         },
         {
           "path": "SKILL.md",
@@ -1113,7 +1118,7 @@
       "publisher": "Province of British Columbia",
       "review": {
         "advisories": 0,
-        "content-digest": "sha256:05358af1cb85a0f6634b1a61b704fd9d084caf926a7f4fd0a54fdbca8f2dfa9e",
+        "content-digest": "sha256:6fdf74c2df543a1527c5059f3ceef170e3dbc5d6f25bc38bb32254cce43ab6aa",
         "method": "automated-policy-scan",
         "policy-version": "bcgov-marketplace-policy/1.0",
         "reviewers": [],

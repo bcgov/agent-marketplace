@@ -38,7 +38,8 @@ Function Index:
     - `build_treemap_nodes(data: dict[str, Any]) -> dict[str, list[Any]]`
     - `build_table_rows(data: dict[str, Any]) -> list[dict[str, Any]]`
     - `render_page(data, fig_html, rows) -> str`
-    - `render_treemap(input_json, out_dir, write_png=False, self_contained=False) -> list[Path]`
+    - `render_treemap(input_json, out_dir, write_png=False, self_contained=False) ->
+      list[Path]`
     - `main() -> int`
 """
 
@@ -54,14 +55,14 @@ from typing import Any
 
 # Validated all-pairs (light surface): CVD worst dE 12.6, normal-vision worst dE 23.0.
 ROLE_COLORS: dict[str, str] = {
-    "Workload": "#257de0",
-    "Ingress": "#f47230",
-    "Management": "#00b894",
+  "Workload": "#257de0",
+  "Ingress": "#f47230",
+  "Management": "#00b894",
 }
 ROLE_HELP: dict[str, str] = {
-    "Workload": "Container Apps, private endpoints, Power Platform",
-    "Ingress": "Application Gateway",
-    "Management": "Bastion, jumpbox / runner VM",
+  "Workload": "Container Apps, private endpoints, Power Platform",
+  "Ingress": "Application Gateway",
+  "Management": "Bastion, jumpbox / runner VM",
 }
 RESERVE_COLOR = "#e4e4e4"
 ROOT_COLOR = "#ffffff"
@@ -74,170 +75,278 @@ FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
 
 # Map a subnet to one of the three role groups by its name.
 def role_for(subnet: dict[str, Any]) -> str:
-    """Return the role group ("Workload", "Ingress" or "Management") for a subnet row."""
-    name = str(subnet.get("name", "")).lower()
-    if "appgw" in name or "gateway" in name:
-        return "Ingress"
-    if "bastion" in name or name.endswith("-vm") or "jumpbox" in name:
-        return "Management"
-    return "Workload"
+  """Return the role group ("Workload", "Ingress" or "Management") for a subnet row."""
+  name = str(subnet.get("name", "")).lower()
+  if "appgw" in name or "gateway" in name:
+    return "Ingress"
+  if "bastion" in name or name.endswith("-vm") or "jumpbox" in name:
+    return "Management"
+  return "Workload"
 
 
 # Blend a hex color toward white by `amount` (0 = unchanged, 1 = white).
 def tint(hex_color: str, amount: float) -> str:
-    """Return `hex_color` mixed with white by `amount`."""
-    r, g, b = (int(hex_color[i : i + 2], 16) for i in (1, 3, 5))
-    mix = [round(c + (255 - c) * amount) for c in (r, g, b)]
-    return "#" + "".join(f"{c:02x}" for c in mix)
+  """Return `hex_color` mixed with white by `amount`."""
+  r, g, b = (int(hex_color[i : i + 2], 16) for i in (1, 3, 5))
+  mix = [round(c + (255 - c) * amount) for c in (r, g, b)]
+  return "#" + "".join(f"{c:02x}" for c in mix)
 
 
 def _luminance(hex_color: str) -> float:
-    def channel(c: int) -> float:
-        v = c / 255
-        return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+  def channel(c: int) -> float:
+    v = c / 255
+    return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
 
-    r, g, b = (int(hex_color[i : i + 2], 16) for i in (1, 3, 5))
-    return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
+  r, g, b = (int(hex_color[i : i + 2], 16) for i in (1, 3, 5))
+  return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
 
 
 # Pick the text ink with the higher WCAG contrast against a tile fill.
 def text_ink(hex_color: str) -> str:
-    """Return near-black or white, whichever contrasts more with `hex_color`."""
-    lum = _luminance(hex_color)
-    dark = (lum + 0.05) / (_luminance(INK_DARK) + 0.05)
-    light = (1.05) / (lum + 0.05)
-    return INK_DARK if dark >= light else INK_LIGHT
+  """Return near-black or white, whichever contrasts more with `hex_color`."""
+  lum = _luminance(hex_color)
+  dark = (lum + 0.05) / (_luminance(INK_DARK) + 0.05)
+  light = (1.05) / (lum + 0.05)
+  return INK_DARK if dark >= light else INK_LIGHT
 
 
-# Short tile label: the role suffix of a "snet-<prefix>-<suffix>" name; full names stay in hover and table.
+# Short tile label: the role suffix of a "snet-<prefix>-<suffix>" name; full names stay
+# in hover and table.
 def short_name(name: str) -> str:
-    """Return the last hyphen segment of a `snet-...` name, or the name unchanged."""
-    return name.rsplit("-", 1)[-1] if name.startswith("snet-") and "-" in name else name
+  """Return the last hyphen segment of a `snet-...` name, or the name unchanged."""
+  return name.rsplit("-", 1)[-1] if name.startswith("snet-") and "-" in name else name
 
 
 def _usable(subnet: dict[str, Any]) -> int:
-    net = subnet.get("net_aca_ips")
-    return int(net) if net not in ("", None) else int(subnet["usable_ips"])
+  net = subnet.get("net_aca_ips")
+  return int(net) if net not in ("", None) else int(subnet["usable_ips"])
 
 
-def _node(nodes: dict[str, list[Any]], node_id: str, label: str, parent: str, value: int, color: str, hover: str) -> None:
-    nodes["ids"].append(node_id)
-    nodes["labels"].append(label)
-    nodes["parents"].append(parent)
-    nodes["values"].append(value)
-    nodes["colors"].append(color)
-    nodes["text_colors"].append(text_ink(color) if color not in (ROOT_COLOR, GROUP_COLOR) else INK_DARK)
-    nodes["hover"].append(hover)
+def _node(
+  nodes: dict[str, list[Any]],
+  node_id: str,
+  label: str,
+  parent: str,
+  value: int,
+  color: str,
+  hover: str,
+) -> None:
+  nodes["ids"].append(node_id)
+  nodes["labels"].append(label)
+  nodes["parents"].append(parent)
+  nodes["values"].append(value)
+  nodes["colors"].append(color)
+  nodes["text_colors"].append(
+    text_ink(color) if color not in (ROOT_COLOR, GROUP_COLOR) else INK_DARK
+  )
+  nodes["hover"].append(hover)
 
 
-# Build hierarchical treemap arrays: VNet -> Allocated | Reserve -> Subnets -> Usable / platform-reserved.
+# Build hierarchical treemap arrays: VNet -> Allocated | Reserve -> Subnets -> Usable /
+# platform-reserved.
 def build_treemap_nodes(data: dict[str, Any]) -> dict[str, list[Any]]:
-    """Convert `*-subnets.json` into Plotly treemap arrays (values sum per parent)."""
-    vnet = data["vnet"]
-    vnet_id = vnet["name"]
-    total, allocated, free = int(vnet["totalIps"]), int(vnet["allocatedIps"]), int(vnet["freeIps"])
-    alloc_id = f"{vnet_id}/allocated"
-    nodes: dict[str, list[Any]] = {k: [] for k in ("ids", "labels", "parents", "values", "colors", "text_colors", "hover")}
+  """Convert `*-subnets.json` into Plotly treemap arrays (values sum per parent)."""
+  vnet = data["vnet"]
+  vnet_id = vnet["name"]
+  total, allocated, free = (
+    int(vnet["totalIps"]),
+    int(vnet["allocatedIps"]),
+    int(vnet["freeIps"]),
+  )
+  alloc_id = f"{vnet_id}/allocated"
+  nodes: dict[str, list[Any]] = {
+    k: []
+    for k in ("ids", "labels", "parents", "values", "colors", "text_colors", "hover")
+  }
 
-    _node(nodes, vnet_id, f"<b>{vnet_id}</b>  {', '.join(vnet['addressPrefixes'])}", "", total, ROOT_COLOR,
-          f"<b>{vnet_id}</b><br>{total} addresses · {allocated} allocated · {free} free")
-    _node(nodes, alloc_id, "Allocated", vnet_id, allocated, GROUP_COLOR,
-          f"<b>Allocated</b><br>{allocated} of {total} addresses in {len(data.get('subnets', []))} subnets")
+  _node(
+    nodes,
+    vnet_id,
+    f"<b>{vnet_id}</b>  {', '.join(vnet['addressPrefixes'])}",
+    "",
+    total,
+    ROOT_COLOR,
+    f"<b>{vnet_id}</b><br>{total} addresses · {allocated} allocated · {free} free",
+  )
+  _node(
+    nodes,
+    alloc_id,
+    "Allocated",
+    vnet_id,
+    allocated,
+    GROUP_COLOR,
+    f"<b>Allocated</b><br>{allocated} of {total} addresses in "
+    f"{len(data.get('subnets', []))} subnets",
+  )
 
-    for s in data.get("subnets", []):
-        s_total = int(s["total_ips"])
-        if s_total <= 0:
-            continue
-        role = role_for(s)
-        color = ROLE_COLORS[role]
-        usable = _usable(s)
-        reserved = max(s_total - usable, 0)
-        sid = f"{alloc_id}/{s['name']}"
-        _node(nodes, sid, f"<b>{short_name(s['name'])}</b><br>{s['cidr']}<br>{s_total} addresses", alloc_id, s_total, color,
-              f"<b>{s['name']}</b>  {s['cidr']}<br>Role: {role}<br>{s_total} total · {usable} usable · {reserved} platform-reserved"
-              f"<br>Delegation: {s['delegations'] or 'none'}<br>NSG: {s['nsg'] or 'none'}"
-              f"<br>Hosts: {s['resources'] or 'none'}<br>{s['recommendation']}")
-        if usable > 0:
-            _node(nodes, f"{sid}/usable", f"Usable {usable}", sid, usable, color,
-                  f"<b>{s['name']}</b><br>{usable} usable addresses")
-        if reserved > 0:
-            _node(nodes, f"{sid}/reserved", f"Reserved {reserved}", sid, reserved, tint(color, 0.6),
-                  f"<b>{s['name']}</b><br>{reserved} addresses reserved by Azure (5) and the platform")
+  for s in data.get("subnets", []):
+    s_total = int(s["total_ips"])
+    if s_total <= 0:
+      continue
+    role = role_for(s)
+    color = ROLE_COLORS[role]
+    usable = _usable(s)
+    reserved = max(s_total - usable, 0)
+    sid = f"{alloc_id}/{s['name']}"
+    _node(
+      nodes,
+      sid,
+      f"<b>{short_name(s['name'])}</b><br>{s['cidr']}<br>{s_total} addresses",
+      alloc_id,
+      s_total,
+      color,
+      f"<b>{s['name']}</b>  {s['cidr']}<br>Role: {role}<br>{s_total} total · {usable} "
+      f"usable · {reserved} platform-reserved"
+      f"<br>Delegation: {s['delegations'] or 'none'}<br>NSG: {s['nsg'] or 'none'}"
+      f"<br>Hosts: {s['resources'] or 'none'}<br>{s['recommendation']}",
+    )
+    if usable > 0:
+      _node(
+        nodes,
+        f"{sid}/usable",
+        f"Usable {usable}",
+        sid,
+        usable,
+        color,
+        f"<b>{s['name']}</b><br>{usable} usable addresses",
+      )
+    if reserved > 0:
+      _node(
+        nodes,
+        f"{sid}/reserved",
+        f"Reserved {reserved}",
+        sid,
+        reserved,
+        tint(color, 0.6),
+        f"<b>{s['name']}</b><br>{reserved} addresses reserved by Azure (5) and the "
+        f"platform",
+      )
 
-    if free > 0:
-        _node(nodes, f"{vnet_id}/unallocated-reserve", f"<b>Unallocated reserve</b><br>{free} addresses",
-              vnet_id, free, RESERVE_COLOR,
-              f"<b>Unallocated reserve</b>  {free} addresses<br>Keep free for a future public or second "
-              "Application Gateway, or a second Container Apps environment.")
-    return nodes
+  if free > 0:
+    _node(
+      nodes,
+      f"{vnet_id}/unallocated-reserve",
+      f"<b>Unallocated reserve</b><br>{free} addresses",
+      vnet_id,
+      free,
+      RESERVE_COLOR,
+      f"<b>Unallocated reserve</b>  {free} addresses<br>Keep free for a future public "
+      f"or second "
+      "Application Gateway, or a second Container Apps environment.",
+    )
+  return nodes
 
 
 # Address-ordered rows for the table view, including the free reserve range(s).
 def build_table_rows(data: dict[str, Any]) -> list[dict[str, Any]]:
-    """Return table rows sorted by start address; free gaps are listed as reserve rows."""
-    rows: list[dict[str, Any]] = []
+  """Return table rows sorted by start address; free gaps are listed as reserve rows."""
+  rows: list[dict[str, Any]] = []
+  for s in data.get("subnets", []):
+    net = ipaddress.ip_network(s["cidr"], strict=False)
+    rows.append(
+      {
+        "start": int(net.network_address),
+        "name": s["name"],
+        "cidr": s["cidr"],
+        "range": f"{net.network_address} – {net.broadcast_address}",
+        "total": int(s["total_ips"]),
+        "usable": _usable(s),
+        "role": role_for(s),
+        "delegation": s.get("delegations") or "none",
+      }
+    )
+  for prefix in data["vnet"].get("addressPrefixes", []):
+    space = ipaddress.ip_network(prefix, strict=False)
+    free = [space]
     for s in data.get("subnets", []):
-        net = ipaddress.ip_network(s["cidr"], strict=False)
-        rows.append({
-            "start": int(net.network_address), "name": s["name"], "cidr": s["cidr"],
-            "range": f"{net.network_address} – {net.broadcast_address}", "total": int(s["total_ips"]),
-            "usable": _usable(s), "role": role_for(s), "delegation": s.get("delegations") or "none",
-        })
-    for prefix in data["vnet"].get("addressPrefixes", []):
-        space = ipaddress.ip_network(prefix, strict=False)
-        free = [space]
-        for s in data.get("subnets", []):
-            used = ipaddress.ip_network(s["cidr"], strict=False)
-            if not used.subnet_of(space):
-                continue
-            free = [piece for f in free for piece in (f.address_exclude(used) if used.subnet_of(f) else [f])]
-        for f in free:
-            rows.append({
-                "start": int(f.network_address), "name": "Unallocated reserve", "cidr": str(f),
-                "range": f"{f.network_address} – {f.broadcast_address}", "total": f.num_addresses,
-                "usable": None, "role": "Reserve", "delegation": "",
-            })
-    return sorted(rows, key=lambda r: r["start"])
+      used = ipaddress.ip_network(s["cidr"], strict=False)
+      if not used.subnet_of(space):
+        continue
+      free = [
+        piece
+        for f in free
+        for piece in (f.address_exclude(used) if used.subnet_of(f) else [f])
+      ]
+    for f in free:
+      rows.append(
+        {
+          "start": int(f.network_address),
+          "name": "Unallocated reserve",
+          "cidr": str(f),
+          "range": f"{f.network_address} – {f.broadcast_address}",
+          "total": f.num_addresses,
+          "usable": None,
+          "role": "Reserve",
+          "delegation": "",
+        }
+      )
+  return sorted(rows, key=lambda r: r["start"])
 
 
 # Wrap the figure in a page with title, legend and table view.
 def render_page(data: dict[str, Any], fig_html: str, rows: list[dict[str, Any]]) -> str:
-    """Return the full HTML page for the treemap, legend and table."""
-    vnet = data["vnet"]
-    env = data.get("environment", "")
-    present = {r["role"] for r in rows}
-    swatches = [(role, ROLE_COLORS[role], ROLE_HELP[role]) for role in ROLE_COLORS if role in present]
-    if "Reserve" in present:
-        swatches.append(("Unallocated reserve", RESERVE_COLOR, "Free; keep for a future gateway or environment"))
-    legend = "".join(
-        f'<li><span class="sw" style="background:{c}"></span><b>{html.escape(r)}</b> <span class="muted">{html.escape(h)}</span></li>'
-        for r, c, h in swatches
+  """Return the full HTML page for the treemap, legend and table."""
+  vnet = data["vnet"]
+  env = data.get("environment", "")
+  present = {r["role"] for r in rows}
+  swatches = [
+    (role, ROLE_COLORS[role], ROLE_HELP[role])
+    for role in ROLE_COLORS
+    if role in present
+  ]
+  if "Reserve" in present:
+    swatches.append(
+      (
+        "Unallocated reserve",
+        RESERVE_COLOR,
+        "Free; keep for a future gateway or environment",
+      )
     )
-    body_rows = "".join(
-        "<tr>"
-        f'<td><span class="sw" style="background:{ROLE_COLORS.get(r["role"], RESERVE_COLOR)}"></span>{html.escape(r["name"])}</td>'
-        f'<td class="mono">{html.escape(r["cidr"])}</td><td class="mono">{html.escape(r["range"])}</td>'
-        f'<td class="num">{r["total"]}</td><td class="num">{"" if r["usable"] is None else r["usable"]}</td>'
-        f"<td>{html.escape(r['role'])}</td><td>{html.escape(r['delegation'])}</td>"
-        "</tr>"
-        for r in rows
-    )
-    title = f"{html.escape(vnet['name'])} address allocation"
-    subtitle = (f"{html.escape(', '.join(vnet['addressPrefixes']))} · {vnet['totalIps']} addresses · "
-                f"{vnet['allocatedIps']} allocated · {vnet['freeIps']} free")
-    source = html.escape(f"{env} · captured {data.get('capturedAt', 'unknown')} · {data.get('captureSource', '')}")
-    return f"""<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  legend = "".join(
+    f'<li><span class="sw" style="background:{c}"></span><b>{html.escape(r)}</b> <span '
+    f'class="muted">{html.escape(h)}</span></li>'
+    for r, c, h in swatches
+  )
+  body_rows = "".join(
+    "<tr>"
+    f'<td><span class="sw" '
+    f'style="background:{ROLE_COLORS.get(r["role"], RESERVE_COLOR)}"></span>'
+    f"{html.escape(r['name'])}</td>"
+    f'<td class="mono">{html.escape(r["cidr"])}</td><td class="mono">'
+    f"{html.escape(r['range'])}</td>"
+    f'<td class="num">{r["total"]}</td><td class="num">'
+    f"{'' if r['usable'] is None else r['usable']}</td>"
+    f"<td>{html.escape(r['role'])}</td><td>{html.escape(r['delegation'])}</td>"
+    "</tr>"
+    for r in rows
+  )
+  title = f"{html.escape(vnet['name'])} address allocation"
+  subtitle = (
+    f"{html.escape(', '.join(vnet['addressPrefixes']))} · {vnet['totalIps']} addresses "
+    f"· "
+    f"{vnet['allocatedIps']} allocated · {vnet['freeIps']} free"
+  )
+  source = html.escape(
+    f"{env} · captured {data.get('capturedAt', 'unknown')} · "
+    f"{data.get('captureSource', '')}"
+  )
+  return f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" \
+content="width=device-width, initial-scale=1">
 <title>{title}</title>
 <style>
-  .viz-root {{ color-scheme: light; --surface-1:#ffffff; --text-primary:{INK_DARK}; --text-secondary:{INK_SECONDARY}; --rule:#e4e4e4; }}
+  .viz-root {{ color-scheme: light; --surface-1:#ffffff; --text-primary:{INK_DARK}; \
+--text-secondary:{INK_SECONDARY}; --rule:#e4e4e4; }}
   body {{ margin:0; background:var(--surface-1); }}
-  .viz-root {{ font-family:{FONT}; color:var(--text-primary); max-width:1200px; margin:0 auto; padding:24px; }}
+  .viz-root {{ font-family:{FONT}; color:var(--text-primary); max-width:1200px; \
+margin:0 auto; padding:24px; }}
   h1 {{ font-size:20px; font-weight:600; margin:0 0 4px; }}
   .muted {{ color:var(--text-secondary); font-weight:400; }}
   .sub {{ color:var(--text-secondary); font-size:14px; margin:0 0 16px; }}
-  ul.legend {{ list-style:none; display:flex; flex-wrap:wrap; gap:8px 20px; padding:0; margin:0 0 12px; font-size:13px; }}
-  .sw {{ display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:6px; vertical-align:-1px; box-shadow:inset 0 0 0 1px rgba(0,0,0,.08); }}
+  ul.legend {{ list-style:none; display:flex; flex-wrap:wrap; gap:8px 20px; padding:0; \
+margin:0 0 12px; font-size:13px; }}
+  .sw {{ display:inline-block; width:12px; height:12px; border-radius:3px; \
+margin-right:6px; vertical-align:-1px; box-shadow:inset 0 0 0 1px rgba(0,0,0,.08); }}
   details {{ margin-top:16px; font-size:13px; }}
   summary {{ cursor:pointer; color:var(--text-secondary); }}
   table {{ border-collapse:collapse; width:100%; margin-top:8px; }}
@@ -249,11 +358,13 @@ def render_page(data: dict[str, Any], fig_html: str, rows: list[dict[str, Any]])
 </style></head>
 <body><main class="viz-root">
 <h1>{title}</h1>
-<p class="sub">{subtitle}. Tile area is proportional to address count; click a tile to zoom.</p>
+<p class="sub">{subtitle}. Tile area is proportional to address count; click a tile to \
+zoom.</p>
 <ul class="legend" aria-label="Legend">{legend}</ul>
 {fig_html}
 <details open><summary>Table view (address order)</summary>
-<table><thead><tr><th>Subnet</th><th>CIDR</th><th>Range</th><th class="num">Total</th><th class="num">Usable</th><th>Role</th><th>Delegation</th></tr></thead>
+<table><thead><tr><th>Subnet</th><th>CIDR</th><th>Range</th><th class="num">Total</th>\
+<th class="num">Usable</th><th>Role</th><th>Delegation</th></tr></thead>
 <tbody>{body_rows}</tbody></table></details>
 <footer>{source}</footer>
 </main></body></html>
@@ -261,79 +372,127 @@ def render_page(data: dict[str, Any], fig_html: str, rows: list[dict[str, Any]])
 
 
 # Render the HTML page (and optional PNG via kaleido) from a `*-subnets.json` file.
-def render_treemap(input_json: Path, out_dir: Path, write_png: bool = False, self_contained: bool = False) -> list[Path]:
-    """Generate the treemap HTML page and optional PNG in `out_dir`; return the written paths."""
-    try:
-        import plotly.graph_objects as go  # type: ignore[import-not-found]
-    except ImportError as exc:
-        raise RuntimeError(
-            "plotly is required for treemap rendering. Install skill deps:\n"
-            "  pip install -r assets/requirements.txt"
-        ) from exc
+def render_treemap(
+  input_json: Path, out_dir: Path, write_png: bool = False, self_contained: bool = False
+) -> list[Path]:
+  """Write the treemap HTML and optional PNG to `out_dir`; return the paths."""
+  try:
+    import plotly.graph_objects as go  # type: ignore[import-not-found]
+  except ImportError as exc:
+    raise RuntimeError(
+      "plotly is required for treemap rendering. Install skill deps:\n"
+      "  pip install -r assets/requirements.txt"
+    ) from exc
 
-    data = json.loads(input_json.read_text(encoding="utf-8"))
-    nodes = build_treemap_nodes(data)
-    env_label = data.get("environment", input_json.stem.replace("-subnets", ""))
+  data = json.loads(input_json.read_text(encoding="utf-8"))
+  nodes = build_treemap_nodes(data)
+  env_label = data.get("environment", input_json.stem.replace("-subnets", ""))
 
-    fig = go.Figure(go.Treemap(
-        ids=nodes["ids"], labels=nodes["labels"], parents=nodes["parents"], values=nodes["values"],
-        branchvalues="total", maxdepth=3, sort=False,
-        marker={"colors": nodes["colors"], "line": {"width": 2, "color": "#ffffff"}, "pad": {"t": 22, "l": 3, "r": 3, "b": 3}},
-        textfont={"family": FONT, "size": 13, "color": nodes["text_colors"]},
-        texttemplate="%{label}", textposition="top left",
-        hovertext=nodes["hover"], hoverinfo="text",
-        hoverlabel={"bgcolor": "#ffffff", "bordercolor": "#d0d0d0", "font": {"family": FONT, "size": 12, "color": INK_DARK}},
-        pathbar={"visible": True, "textfont": {"family": FONT, "size": 12}},
-        tiling={"packing": "squarify", "pad": 2},
-    ))
-    fig.update_layout(
-        margin={"t": 28, "l": 0, "r": 0, "b": 0}, height=620,
-        paper_bgcolor="#ffffff", font={"family": FONT, "color": INK_DARK},
+  fig = go.Figure(
+    go.Treemap(
+      ids=nodes["ids"],
+      labels=nodes["labels"],
+      parents=nodes["parents"],
+      values=nodes["values"],
+      branchvalues="total",
+      maxdepth=3,
+      sort=False,
+      marker={
+        "colors": nodes["colors"],
+        "line": {"width": 2, "color": "#ffffff"},
+        "pad": {"t": 22, "l": 3, "r": 3, "b": 3},
+      },
+      textfont={"family": FONT, "size": 13, "color": nodes["text_colors"]},
+      texttemplate="%{label}",
+      textposition="top left",
+      hovertext=nodes["hover"],
+      hoverinfo="text",
+      hoverlabel={
+        "bgcolor": "#ffffff",
+        "bordercolor": "#d0d0d0",
+        "font": {"family": FONT, "size": 12, "color": INK_DARK},
+      },
+      pathbar={"visible": True, "textfont": {"family": FONT, "size": 12}},
+      tiling={"packing": "squarify", "pad": 2},
     )
+  )
+  fig.update_layout(
+    margin={"t": 28, "l": 0, "r": 0, "b": 0},
+    height=620,
+    paper_bgcolor="#ffffff",
+    font={"family": FONT, "color": INK_DARK},
+  )
 
-    out_dir.mkdir(parents=True, exist_ok=True)
-    outputs: list[Path] = []
-    fig_html = fig.to_html(full_html=False, include_plotlyjs=True if self_contained else "cdn",
-                           config={"displaylogo": False, "responsive": True})
-    html_path = out_dir / f"{env_label}-subnet-treemap.html"
-    html_path.write_text(render_page(data, fig_html, build_table_rows(data)), encoding="utf-8")
-    outputs.append(html_path)
+  out_dir.mkdir(parents=True, exist_ok=True)
+  outputs: list[Path] = []
+  fig_html = fig.to_html(
+    full_html=False,
+    include_plotlyjs=True if self_contained else "cdn",
+    config={"displaylogo": False, "responsive": True},
+  )
+  html_path = out_dir / f"{env_label}-subnet-treemap.html"
+  html_path.write_text(
+    render_page(data, fig_html, build_table_rows(data)), encoding="utf-8"
+  )
+  outputs.append(html_path)
 
-    if write_png:
-        png_path = out_dir / f"{env_label}-subnet-treemap.png"
-        try:
-            fig.update_layout(title={"text": f"{data['vnet']['name']} address allocation", "x": 0.01}, margin={"t": 60})
-            fig.write_image(str(png_path), width=1400, height=800, scale=2)
-            outputs.append(png_path)
-        except Exception as exc:  # noqa: BLE001 - kaleido needs a local Chrome; HTML is still written
-            print(f"Note: skipped PNG export ({exc}); interactive HTML written to {html_path}", file=sys.stderr)
-    return outputs
+  if write_png:
+    png_path = out_dir / f"{env_label}-subnet-treemap.png"
+    try:
+      fig.update_layout(
+        title={"text": f"{data['vnet']['name']} address allocation", "x": 0.01},
+        margin={"t": 60},
+      )
+      fig.write_image(str(png_path), width=1400, height=800, scale=2)
+      outputs.append(png_path)
+    except Exception as exc:  # noqa: BLE001 - kaleido needs a local Chrome; HTML is still written
+      print(
+        f"Note: skipped PNG export ({exc}); interactive HTML written to {html_path}",
+        file=sys.stderr,
+      )
+  return outputs
 
 
 # CLI entrypoint for rendering Plotly subnet treemaps.
 def main() -> int:
-    """CLI entrypoint; returns 0 on success, 2 when plotly is missing."""
-    parser = argparse.ArgumentParser(description="Render an interactive subnet treemap page from *-subnets.json.")
-    parser.add_argument("--input", required=True, help="Path to <env>-subnets.json")
-    parser.add_argument("--out-dir", required=True, help="Output directory for HTML/PNG")
-    parser.add_argument("--png", action="store_true", help="Also export a static PNG (needs kaleido and a local Chrome)")
-    parser.add_argument("--self-contained", action="store_true",
-                        help="Inline plotly.js (~4.5 MB) so the page works offline instead of loading it from the CDN")
-    parser.add_argument("--dry-run", action="store_true", help="Preview without calling Azure or writing files")
-    args = parser.parse_args()
-    if args.dry_run:
-        source = f"snapshot {args.snapshot}" if args.snapshot else f"live az queries for {args.resource_group}/{args.vnet_name}"
-        print(f"[DryRun] Would read {source} and write {args.env_label} maps to {args.out_dir}.")
-        return 0
-    try:
-        created = render_treemap(Path(args.input), Path(args.out_dir), write_png=args.png, self_contained=args.self_contained)
-    except RuntimeError as exc:
-        print(f"Error: {exc}", file=sys.stderr)
-        return 2
-    for p in created:
-        print(f"Generated: {p}")
+  """CLI entrypoint; returns 0 on success, 2 when plotly is missing."""
+  parser = argparse.ArgumentParser(
+    description="Render an interactive subnet treemap page from *-subnets.json."
+  )
+  parser.add_argument("--input", required=True, help="Path to <env>-subnets.json")
+  parser.add_argument("--out-dir", required=True, help="Output directory for HTML/PNG")
+  parser.add_argument(
+    "--png",
+    action="store_true",
+    help="Also export a static PNG (needs kaleido and a local Chrome)",
+  )
+  parser.add_argument(
+    "--self-contained",
+    action="store_true",
+    help="Inline plotly.js (~4.5 MB) so the page works offline instead of loading it "
+    "from the CDN",
+  )
+  parser.add_argument(
+    "--dry-run", action="store_true", help="Preview without writing files"
+  )
+  args = parser.parse_args()
+  if args.dry_run:
+    print(f"[DryRun] Would read {args.input} and write the treemap to {args.out_dir}.")
     return 0
+  try:
+    created = render_treemap(
+      Path(args.input),
+      Path(args.out_dir),
+      write_png=args.png,
+      self_contained=args.self_contained,
+    )
+  except RuntimeError as exc:
+    print(f"Error: {exc}", file=sys.stderr)
+    return 2
+  for p in created:
+    print(f"Generated: {p}")
+  return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+  raise SystemExit(main())
