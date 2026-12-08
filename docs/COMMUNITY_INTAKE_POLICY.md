@@ -26,30 +26,27 @@ doing ordinary work.
 
 ## Defence in depth
 
-Each layer catches something the others miss. Organization membership is a
-hard eligibility gate for every active asset PR. Community PRs then pass
-additional anti-abuse controls before they may auto-publish.
+Each layer catches something the others miss. GitHub Enterprise organization
+membership and in-repo branch access gate who can open pull requests. Community
+PRs then pass additional anti-abuse controls before they may auto-publish.
 
 | # | Layer | What it stops | Where it lives |
 |---|-------|---------------|----------------|
 | 1 | **Fork gate** | Untrusted code from forks; CI never runs on or grants a token to a fork PR. | `.github/workflows/pr.yml` |
 | 2 | **Deterministic scan** | Secrets, hidden Unicode, undeclared network/scripts, blocked file types, tampering. Blocking findings stop publication outright. | `scripts/marketplace.py` (`scan_package`) |
 | 3 | **Capability risk band** | Over-broad permissions. Wildcard capabilities (`*`), secrets combined with commands or network, or `RESTRICTED` data all raise the band to **high**, which cannot auto-publish. | `capability_risk()` |
-| 4 | **Contributor eligibility** | Authors who are not confirmed members of the `bcgov` organization. Applies to every active asset type. | `community-intake.yml` |
+| 4 | **Contributor eligibility** | Authors outside the `bcgov` GitHub Enterprise organization; only members with write access can push in-repo branches. | GitHub Enterprise org & branch access |
 | 5 | **New-Extension cap** | Bursts of new packages: at most 10 per author in a rolling 7-day window. Until this signal is implemented and verified, auto-publish stays off. | `config/marketplace.yaml` |
 
 ## The decision, in one sentence
 
-Every active asset PR requires confirmed `bcgov` membership. A community
-submission is **held for review** while `auto-publish: false`. A blocking scan
-finding **rejects** it. Enabling auto-publish requires the scan, capability
-risk, and rolling new-Extension cap to be enforced.
+A community submission is **held for review** while `auto-publish: false`. A
+blocking scan finding **rejects** it. Enabling auto-publish requires the scan,
+capability risk, and rolling new-Extension cap to be enforced.
 
 ```mermaid
 flowchart TD
-    A[Active asset PR] --> M{bcgov member confirmed?}
-    M -- no --> R[Block PR]
-    M -- yes --> C{Community package?}
+    A[Active asset PR] --> C{Community package?}
     C -- no --> S[Require specialty human review]
     C -- yes --> B{Scan passes?}
     B -- no --> X[Reject]
@@ -63,14 +60,12 @@ flowchart TD
 The community auto-publish decision is a pure, tested function
 (`intake_decision` in `scripts/marketplace.py`). If the workflow cannot resolve
 the new-Extension velocity, the package is held, never auto-published.
-If membership cannot be confirmed, the contributor-eligibility check fails and
-blocks the PR.
 
 While auto-publish is disabled, a valid hold is a successful validation and
 routing result: the workflow summarizes the need for human review and does not
-merge. Blocking findings, rejection, malformed or unknown results, command
-failures, and unconfirmed membership still fail validation. This is a
-transitional mapping in the legacy intake workflow; [#42](https://github.com/bcgov/agent-marketplace/issues/42)
+merge. Blocking findings, rejection, malformed or unknown results, and command
+failures still fail validation. This is a transitional mapping in the legacy
+intake workflow; [#42](https://github.com/bcgov/agent-marketplace/issues/42)
 replaces that path with the new-package gate.
 
 ## The knobs (config/marketplace.yaml)
@@ -89,20 +84,11 @@ ceiling does not override the disabled flag.
 
 ## Honest limitations
 
-- **Membership checks need an org-readable token.** The workflow uses
-  `ORG_READ_TOKEN`, with `github.token` as a fallback. GitHub returns `404` both
-  when the author is not a member and when the token lacks permission to read
-  membership, so a `404` cannot distinguish those cases by itself. For the
-  workflow to confirm membership, configure the repository or organization
-  Actions secret `ORG_READ_TOKEN` with a token owned by `bcgov`, organization
-  `Members: read` permission (or a classic token with `read:org` scope), and
-  organization approval. See GitHub's
-  [membership endpoint](https://docs.github.com/en/rest/orgs/members#check-organization-membership-for-a-user)
-  and
-  [fine-grained token permissions](https://docs.github.com/en/rest/authentication/permissions-required-for-fine-grained-personal-access-tokens).
-  A `404` blocks the PR with this ambiguity explained; other API, permission,
-  expiry, SSO, or rate-limit errors are reported separately. Fix the
-  token/configuration and rerun before treating a valid member as ineligible.
+- **Membership is enforced by GitHub Enterprise access, not an API token.**
+  `bcgov` is a GitHub Enterprise organization and this repository does not
+  accept fork pull requests, so only `bcgov` organization members with write
+  access can push branches and open PRs. The workflow does not call the GitHub
+  org-membership API or require a separate `ORG_READ_TOKEN`.
 - **Velocity is not yet resolved.** The workflow returns an unknown velocity
   signal and holds submissions rather than publishing without a working cap.
 - **This gate governs new submissions only.** Skills already in the tree are shown

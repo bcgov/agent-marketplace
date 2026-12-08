@@ -1,9 +1,9 @@
 name: Community intake
 
-# Every active asset contributor must be a confirmed member of the bcgov
-# GitHub organization. Community packages also pass anti-abuse checks before
-# they may auto-publish; specialty packages still require human review. This
-# workflow never publishes anything itself.
+# Community intake validates community packages and holds unreviewed
+# submissions for maintainer review. Contributor eligibility is enforced by
+# GitHub Enterprise org membership (in-repo branches only; fork PRs are not
+# accepted). This workflow never publishes anything itself.
 #
 # Community intake decisions live in Python (marketplace.py intake) and are
 # unit-tested. This workflow gathers the live GitHub signals they need.
@@ -24,38 +24,25 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
-      issues: read
       pull-requests: write
     env:
-      AUTHOR: ${{ github.event.pull_request.user.login }}
       BASE_SHA: ${{ github.event.pull_request.base.sha }}
       HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-      ORG: bcgov
-      # Must read org membership and search the author's open PRs. The default
-      # job token is a fallback only; inability to confirm membership blocks
-      # the PR and emits a diagnostic.
-      GH_TOKEN: ${{ secrets.ORG_READ_TOKEN || github.token }}
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - name: Detect active asset changes
+      - name: Detect community asset changes
         id: changes
         run: |
           set -euo pipefail
 
           CHANGED="$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")"
-          ACTIVE_ASSETS="$(printf '%s\n' "$CHANGED" \
-            | grep -E '^(skills|prompts|instructions|agents)/' || true)"
           COMMUNITY_ASSETS="$(printf '%s\n' "$CHANGED" \
             | grep -E '^(skills|prompts|instructions|agents)/community/' || true)"
 
-          if [ -n "$ACTIVE_ASSETS" ]; then
-            echo "has_assets=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "has_assets=false" >> "$GITHUB_OUTPUT"
-          fi
           if [ -n "$COMMUNITY_ASSETS" ]; then
             echo "has_community=true" >> "$GITHUB_OUTPUT"
           else
@@ -65,35 +52,6 @@ jobs:
       - name: Install uv
         if: steps.changes.outputs.has_community == 'true'
         uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
-
-      - name: Verify contributor organization membership
-        id: membership
-        if: steps.changes.outputs.has_assets == 'true'
-        run: |
-          set -euo pipefail
-
-          set +e
-          RESPONSE="$(gh api --include "orgs/${ORG}/members/${AUTHOR}" 2>&1)"
-          API_EXIT=$?
-          set -e
-
-          if [ "$API_EXIT" -eq 0 ]; then
-            echo "member=yes" >> "$GITHUB_OUTPUT"
-            echo "Contributor membership confirmed for ${ORG}."
-            exit 0
-          fi
-
-          HTTP_STATUS="$(printf '%s\n' "$RESPONSE" \
-            | sed -nE 's#^HTTP/[0-9.]+[[:space:]]+([0-9]{3}).*#\1#p' \
-            | head -n 1)"
-          if [ "$HTTP_STATUS" = "404" ]; then
-            echo "::error::GitHub returned 404 for the membership check. This means either the author is not a bcgov member or ORG_READ_TOKEN cannot read organization membership. Configure ORG_READ_TOKEN with bcgov Members: read permission (or classic read:org scope), then rerun."
-          elif [ -n "$HTTP_STATUS" ]; then
-            echo "::error::Could not verify bcgov membership (GitHub HTTP ${HTTP_STATUS}). Check ORG_READ_TOKEN permissions, organization approval/SSO, token expiry, and GitHub API rate limits."
-          else
-            echo "::error::Could not reach the GitHub membership API. Check the workflow token and GitHub Actions network/API availability."
-          fi
-          exit 1
 
       - name: Hold community auto-publish pending the new-package gate
         id: signals

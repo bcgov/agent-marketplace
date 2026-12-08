@@ -86,9 +86,6 @@ def intake_workflow(tmp_path):
     "if name == 'git':\n"
     "  print('skills/community/demo-submission/bcgov-extension.yaml')\n"
     "  sys.exit(int(os.environ['GIT_EXIT']))\n"
-    "elif name == 'gh' and args[0] == 'api':\n"
-    "  print(os.environ['MEMBERSHIP_RESPONSE'])\n"
-    "  sys.exit(int(os.environ['MEMBERSHIP_EXIT']))\n"
     "elif name == 'uv':\n"
     "  if 'intake' in args:\n"
     "    print(pathlib.Path(os.environ['INTAKE_RESPONSE']).read_text())\n"
@@ -112,8 +109,6 @@ def intake_workflow(tmp_path):
     step,
     payload="",
     command_exit=0,
-    membership_exit=0,
-    membership="HTTP/2 204",
     git_exit=0,
   ):
     """Execute one real workflow step without GitHub, network, or package code."""
@@ -130,12 +125,8 @@ def intake_workflow(tmp_path):
       "INTAKE_RESPONSE": str(response),
       "INTAKE_EXIT": str(command_exit),
       "GIT_EXIT": str(git_exit),
-      "MEMBERSHIP_RESPONSE": membership,
-      "MEMBERSHIP_EXIT": str(membership_exit),
       "BASE_SHA": "a" * 40,
       "HEAD_SHA": "b" * 40,
-      "AUTHOR": "contributor",
-      "ORG": "bcgov",
       "GITHUB_STEP_SUMMARY": str(tmp_path / "summary.md"),
       "GITHUB_OUTPUT": str(tmp_path / "outputs.txt"),
     }
@@ -199,8 +190,6 @@ def test_disabled_auto_publish_hold_succeeds_and_requires_human_review(
   payload = _submission_result(tmp_path)
   assert payload["scan-outcome"] == "passed"
   assert payload["intake"]["decision"] == "hold-for-review"
-  membership, _, _ = intake_workflow("membership")
-  assert membership.returncode == 0, membership.stdout + membership.stderr
   result, summary, calls = intake_workflow("decide", json.dumps(payload))
   assert result.returncode == 0, result.stdout + result.stderr
   assert "hold-for-review" in summary
@@ -276,20 +265,3 @@ def test_workflow_command_errors_fail_closed(intake_workflow, failed_command):
     git_exit=7 if failed_command == "git" else 0,
   )
   assert result.returncode != 0
-
-
-@pytest.mark.parametrize(
-  "response", ["HTTP/2 404", "HTTP/2 403", "HTTP/2 500", "network unavailable"]
-)
-def test_unconfirmed_membership_remains_an_eligibility_failure(
-  tmp_path, intake_workflow, response
-):
-  """Public-membership ambiguity and API errors never confirm eligibility."""
-  result, _, calls = intake_workflow(
-    "membership", membership_exit=1, membership=response
-  )
-  assert result.returncode != 0
-  assert "::error::" in result.stdout
-  assert calls == [["gh", "api", "--include", "orgs/bcgov/members/contributor"]]
-  output = tmp_path / "outputs.txt"
-  assert not output.exists() or "member=yes" not in output.read_text()
