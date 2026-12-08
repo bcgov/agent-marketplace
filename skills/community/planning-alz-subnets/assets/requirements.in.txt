@@ -1,0 +1,4 @@
+# Optional visual treemap dependencies for planning-alz-subnets
+# Compile with: pip-compile assets/requirements.in.txt
+plotly>=5.24.0
+kaleido>=0.2.1

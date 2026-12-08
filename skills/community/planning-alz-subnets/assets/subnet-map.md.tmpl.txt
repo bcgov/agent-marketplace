@@ -1,0 +1,26 @@
+# `${env_label}` Spoke Subnet Map & IP Allocation Report
+
+**Source:** `${capture_source}` (`${captured_at}`) • **Subscription:** `${subscription_name}` • **VNet:** `${vnet_name}` (`${vnet_rg}`) • **Address Space:** `${address_prefixes}` (`${total_ips}` total IPs, **`${free_ips}` unallocated**)  
+**Visual diagram:** [${mmd_filename}](${mmd_filename}) • **Machine-readable:** [${csv_filename}](${csv_filename}) | [${json_filename}](${json_filename})
+
+---
+
+## 1. Control Boundaries (Platform vs. App Team)
+
+| Layer | Resource | Control Owner | Modifiable by App Team? |
+|---|---|---|---|
+| **Hub-peered VNet & Address Space** | `${vnet_name}` (`${address_prefixes}`, `${deployed_by}`) in `${vnet_rg}` | **${vnet_owner}** | **No** — adding a new CIDR prefix requires a Public Cloud request |
+| **Bastion Subnet** | `AzureBastionSubnet` | **App Team (Bastion bootstrap)** | **Name & `/26` min locked by Microsoft** (older legacy deployments may be grandfathered) |
+| **Workload & PE Subnets** | App, PE, VM, PowerPlatform, AppGW subnets | **App Team (Terraform / CLI)** | **Yes** — empty subnets can be edited in-place; occupied subnets require migrating/recreating attached resources. Power Platform-delegated subnets can't be resized |
+
+---
+
+## 2. ${inventory_heading}
+
+${subnet_table}
+
+---
+
+## 3. Spoke Subnet Sizing Analysis & Recommendations
+
+${sizing_notes}

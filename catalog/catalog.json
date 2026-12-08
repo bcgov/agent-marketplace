@@ -44,7 +44,7 @@
       "status": "active"
     }
   ],
-  "count": 9,
+  "count": 10,
   "extensions": [
     {
       "capabilities": {
@@ -991,6 +991,148 @@
       },
       "specialty": "community",
       "summary": "Design BC Gov Private Cloud workload manifests with appropriate controllers, resources, probes, disruption budgets, and security contexts.",
+      "support": "https://github.com/bcgov/agent-marketplace/issues",
+      "type": "skill"
+    },
+    {
+      "capabilities": {
+        "commands": [
+          "map_spoke_subnets.py",
+          "render_subnet_treemap.py",
+          "test_map_spoke_subnets.py",
+          "validate_snapshot.py",
+          "az"
+        ],
+        "data-classes": [
+          "INTERNAL"
+        ],
+        "environment-variables": [],
+        "filesystem": {
+          "read": [
+            "snapshot JSON and skill templates"
+          ],
+          "write": [
+            "subnet map files (md, mmd, csv, json, html, png) in the chosen output folder"
+          ]
+        },
+        "network": [
+          "management.azure.com",
+          "login.microsoftonline.com",
+          "cdn.plot.ly"
+        ],
+        "secret-names": []
+      },
+      "compatibility": {
+        "not-ready-on": []
+      },
+      "content-digest": "sha256:996a3550cc136dbf1e64d79f8465dbf97f65398d928598f8d2449f1a179c9e1e",
+      "display-name": "Planning ALZ Subnets",
+      "files": [
+        {
+          "path": "assets/example-subnets.json",
+          "sha256": "0c855583b41c2a9e08d5f8a2f7ac322c21526ec94024f1922bd820b3f27c738b",
+          "size": 1592
+        },
+        {
+          "path": "assets/requirements.in.txt",
+          "sha256": "cd989c46142a10b9c1b55a6c49d5bff42b84a6fbc293fe9ffff3fb23c91a2a89",
+          "size": 149
+        },
+        {
+          "path": "assets/requirements.txt",
+          "sha256": "b543be1afe0260f4d2d597bf123380081dd33215995d83a7eeb1fd0b0436d46d",
+          "size": 509
+        },
+        {
+          "path": "assets/subnet-map.md.tmpl.txt",
+          "sha256": "ba29ed225dae00d007345923d97511c47b258be55acc72088240c8d3ad1fa19e",
+          "size": 1373
+        },
+        {
+          "path": "assets/subnet-map.mmd.tmpl.txt",
+          "sha256": "304fdb395d98c0e9ef8aa131ebca8adfa308e3f8c88ed1705ba6e7cbf38eaeee",
+          "size": 361
+        },
+        {
+          "path": "bcgov-extension.yaml",
+          "sha256": "ab9d3ea1c33d40d9ea1beb93d8d27a98afd1baffa4dd1cee39c5886b0c428bb7",
+          "size": 1094
+        },
+        {
+          "path": "references/ideal-spoke-subnet-architecture.md",
+          "sha256": "85adbec638932c917b744dcc2442add9fdb8c2aca31fb45dfc4d26c328b882b0",
+          "size": 6193
+        },
+        {
+          "path": "references/migrating-and-repurposing-subnets.md",
+          "sha256": "fe7383cdc6fb6a7a7755915715e9475b7b40e8ca745af4b77f9021932b6368db",
+          "size": 3113
+        },
+        {
+          "path": "references/snapshot-format.md",
+          "sha256": "7460daa9f1aa20891f622d6ad249c2c1820100adf82e8ba9e4abd1f281b9138b",
+          "size": 1882
+        },
+        {
+          "path": "scripts/map_spoke_subnets.py",
+          "sha256": "d5c1256bccdba4a0519f09bc65bde70713a2f78059afb554b796dec163ff9ff5",
+          "size": 19861
+        },
+        {
+          "path": "scripts/render_subnet_treemap.py",
+          "sha256": "10ca7f01a335c871717d579cb02998a0857fcafa4d4bd1a1dd48a3822532b6fe",
+          "size": 17244
+        },
+        {
+          "path": "scripts/test_map_spoke_subnets.py",
+          "sha256": "2cf76bbd4b7961e0a1b05f56d2f4a59ec0be47fe89f05f906c601bee86e7cd11",
+          "size": 5997
+        },
+        {
+          "path": "scripts/validate_snapshot.py",
+          "sha256": "fc1df5b030db8e316e7e672bef727227e3ecedffd46a4b54ea4cdc0fefb122b9",
+          "size": 4759
+        },
+        {
+          "path": "SKILL.md",
+          "sha256": "8a5ce3f8c87394aa11fdaa069e779f45ebc3fd54e699fedef66160fc64b1bf1a",
+          "size": 8438
+        }
+      ],
+      "id": "bcgov-public/planning-alz-subnets",
+      "license": "Apache-2.0",
+      "lifecycle": "active",
+      "maintainers": [
+        "@richfrem"
+      ],
+      "policy": {
+        "findings": [],
+        "outcome": "passed",
+        "policy-version": 2
+      },
+      "prerequisites": [
+        "Azure CLI signed in with read access to the spoke VNet",
+        "Python 3.10 or later",
+        "Optional treemap: assets/requirements.txt"
+      ],
+      "publisher": "Province of British Columbia",
+      "review": {
+        "advisories": 0,
+        "content-digest": "sha256:996a3550cc136dbf1e64d79f8465dbf97f65398d928598f8d2449f1a179c9e1e",
+        "method": "automated-policy-scan",
+        "policy-version": "bcgov-marketplace-policy/1.0",
+        "reviewers": [],
+        "risk": "elevated",
+        "status": "auto-scanned"
+      },
+      "schema-version": "bcgov-extension/v1alpha1",
+      "source": {
+        "path": "skills/community/planning-alz-subnets",
+        "repository": "https://github.com/bcgov/agent-marketplace",
+        "revision": "2046da7b0de0f673bf39208b35385c1516be4c75"
+      },
+      "specialty": "community",
+      "summary": "Discover live spoke VNet allocations, separate Landing Zone platform boundaries from app-team-controlled subnets, analyze right-sizing, and generate repeatable `.md`, `.mmd`, `.csv`, and `.json` subnet maps.",
       "support": "https://github.com/bcgov/agent-marketplace/issues",
       "type": "skill"
     },
