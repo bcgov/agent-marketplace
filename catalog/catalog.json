@@ -1025,7 +1025,7 @@
       "compatibility": {
         "not-ready-on": []
       },
-      "content-digest": "sha256:6fdf74c2df543a1527c5059f3ceef170e3dbc5d6f25bc38bb32254cce43ab6aa",
+      "content-digest": "sha256:996a3550cc136dbf1e64d79f8465dbf97f65398d928598f8d2449f1a179c9e1e",
       "display-name": "Planning ALZ Subnets",
       "files": [
         {
@@ -1095,8 +1095,8 @@
         },
         {
           "path": "SKILL.md",
-          "sha256": "0c39db9f9bf5b5f67a073aaa34e25e49146470cfae350ee1c9b6c185914ed96c",
-          "size": 7786
+          "sha256": "8a5ce3f8c87394aa11fdaa069e779f45ebc3fd54e699fedef66160fc64b1bf1a",
+          "size": 8438
         }
       ],
       "id": "bcgov-public/planning-alz-subnets",
@@ -1118,7 +1118,7 @@
       "publisher": "Province of British Columbia",
       "review": {
         "advisories": 0,
-        "content-digest": "sha256:6fdf74c2df543a1527c5059f3ceef170e3dbc5d6f25bc38bb32254cce43ab6aa",
+        "content-digest": "sha256:996a3550cc136dbf1e64d79f8465dbf97f65398d928598f8d2449f1a179c9e1e",
         "method": "automated-policy-scan",
         "policy-version": "bcgov-marketplace-policy/1.0",
         "reviewers": [],

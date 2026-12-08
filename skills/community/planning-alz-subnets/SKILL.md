@@ -66,6 +66,17 @@ python3 scripts/render_subnet_treemap.py \
   --out-dir docs/architecture/subnet-map
 ```
 
+### Planning Review
+Always do this; the scripts do not do it for you.
+
+1. Before recommending sizes, ask which services the team expects to add and how much they will grow.
+2. After mapping, report to the user:
+   - whether at least one contiguous `/27` is still unallocated (a free-address total does not show this);
+   - subnets that look oversized or undersized for current and future needs;
+   - what each resize would involve: services must be removed first, so say what stops and for how long;
+   - answers to the decision checklist in the ideal spoke subnet architecture reference.
+3. Recommend; the team decides. Do not apply network changes.
+
 ## Rules
 1. Always pass `--subscription` (or resolve the active subscription explicitly and record it in metadata) so discovery never mixes VNets across subscriptions.
 2. Match Azure attachments using normalized full Azure resource IDs, never trailing resource names alone.
