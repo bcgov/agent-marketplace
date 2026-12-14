@@ -157,8 +157,9 @@ ENV/
 env.bak/
 venv.bak/
 
-# Local-only Copilot skills; published companions live under skills/community/.
-.github/skills/
+# Keep project Spec Kit skills; ignore other local Copilot skills.
+.github/skills/*
+!.github/skills/speckit-*/
 
 # Spyder project settings
 .spyderproject
@@ -226,7 +227,11 @@ node_modules/
 
 # OS / editor noise
 .DS_Store
+Thumbs.db
+*.tmp
 *.swp
+.vscode/
+.idea/
 .copilot-memory
 .codegraph/
 .mcp.json
